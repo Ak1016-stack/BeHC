@@ -180,7 +180,7 @@ function EventDebug({ answer, events }) {
     <details className="debug">
       <summary>What would be recorded (preview only)</summary>
       <ul>
-        <li>Estimate: {answer.probability}% · familiarity: {answer.familiarity} of 5</li>
+        <li>Estimate: {answer.probability}% · familiarity: {answer.familiarity} of 5 stars</li>
         <li>Time to first touch: {(answer.time_to_first_touch_ms / 1000).toFixed(1)}s · time to submit: {(answer.time_to_submit_ms / 1000).toFixed(1)}s</li>
         <li>Adjustments after first touch: {answer.slider_changes} · distance: {answer.slider_path} points · reversals: {answer.slider_reversals}</li>
         <li>Back swipes: {events.filter((e) => e.type === 'swipe_back').length} · market enlarged: {events.filter((e) => e.type === 'market_enlarged').length}×</li>

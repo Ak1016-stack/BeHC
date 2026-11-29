@@ -38,7 +38,7 @@ The study is in development. Preview pages record nothing.
 
 ## What is collected per set
 
-One answer screen after each carousel: the estimate (0–100% slider, handle hidden until the first tap so no starting point anchors the answer), then familiarity on a 0–5 scale ("Nothing" or one to five stars), asked retrospectively ("Before seeing these slides, how much did you know about this?"). Confidence is not asked; it is inferred from behavior:
+One answer screen after each carousel: the estimate (0–100% slider, handle hidden until the first tap so no starting point anchors the answer), then familiarity on a 1–5 star scale (1 = nothing, 5 = a lot; tap to choose, double-tap to confirm, no zero option), asked retrospectively ("Before seeing these slides, how much did you know about this?"). Confidence is not asked; it is inferred from behavior:
 
 - time to first touch and time to submit on the answer screen
 - slider adjustments after the first touch, total distance moved, direction reversals
