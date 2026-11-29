@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-11-29T14:23:45.974Z",
+  "generated_at": "2026-11-29T15:58:00.116Z",
   "production": false,
   "sets": [
     {
@@ -180,6 +180,91 @@
           "shown_probability": 66,
           "as_of": "2026-11-29 18:00 GST",
           "is_synthetic": true
+        }
+      ]
+    },
+    {
+      "set_id": "TEST-2028",
+      "title": "2028 US presidential election (test)",
+      "intro_text": "The next US presidential election is on November 7, 2028. Donald Trump, a Republican, is the current president. The question is which party's candidate will win.",
+      "question_text": "What is the chance the Democratic Party wins the 2028 presidential election?",
+      "target_option": "Democratic Party",
+      "domain": "politics",
+      "slides": [
+        {
+          "slide_id": "T28-n1",
+          "set_id": "TEST-2028",
+          "slide_order": 1,
+          "is_market": false,
+          "author_name": "",
+          "handle": "",
+          "outlet": "Reuters · Nov 25",
+          "body_text": "US third-quarter GDP growth revised sharply higher",
+          "image_url": "",
+          "source_url": "https://www.reuters.com/business/finance/us-third-quarter-gdp-growth-revised-sharply-higher-2026-11-25/",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "T28-n2",
+          "set_id": "TEST-2028",
+          "slide_order": 2,
+          "is_market": false,
+          "author_name": "",
+          "handle": "",
+          "outlet": "Reuters · Nov 25",
+          "body_text": "New York court upholds Mayor Mamdani's rent freeze",
+          "image_url": "",
+          "source_url": "https://www.reuters.com/world/us/new-york-court-upholds-mayor-mamdanis-rent-freeze-2026-11-25/",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "T28-n3",
+          "set_id": "TEST-2028",
+          "slide_order": 3,
+          "is_market": false,
+          "author_name": "",
+          "handle": "",
+          "outlet": "Reuters · Nov 24",
+          "body_text": "US consumer confidence surges to highest level in nearly two years",
+          "image_url": "",
+          "source_url": "https://www.reuters.com/world/us/us-consumer-confidence-surges-highest-level-nearly-two-years-2026-11-24/",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "T28-n4",
+          "set_id": "TEST-2028",
+          "slide_order": 4,
+          "is_market": false,
+          "author_name": "",
+          "handle": "",
+          "outlet": "Reuters · Nov 24",
+          "body_text": "Democrats aim to reverse Trump's slashes to US food aid, path unclear",
+          "image_url": "",
+          "source_url": "https://www.reuters.com/world/us/democrats-aim-reverse-trumps-slashes-us-food-aid-path-unclear-2026-11-24/",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "T28-m1",
+          "set_id": "TEST-2028",
+          "slide_order": 5,
+          "is_market": true,
+          "author_name": "",
+          "handle": "",
+          "outlet": "",
+          "body_text": "",
+          "image_url": "images/test-2028-party-market.png",
+          "source_url": "",
+          "shown_probability": 68,
+          "as_of": "2026-11-29",
+          "is_synthetic": false
         }
       ]
     }

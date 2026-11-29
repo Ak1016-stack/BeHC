@@ -30,10 +30,22 @@ export function IntroCard({ slide, title }) {
 
 // Any non-market slide. Layout follows the filled fields:
 //   author or handle -> a screenshot-style social post
-//   outlet only      -> a news quote graphic
+//   outlet only      -> a news headline card, or a quote graphic if the text starts with a quotation mark
 //   text only        -> a plain text card
 export function PostCard({ slide }) {
   const hasAuthor = slide.author_name || slide.handle;
+  const isQuote = /^["“]/.test(slide.body_text || '');
+  if (!hasAuthor && slide.outlet && !isQuote) {
+    return (
+      <div className="slide-surface headline-card">
+        <SampleBadge show={slide.is_synthetic} />
+        <span className="headline-outlet">{slide.outlet}</span>
+        <p className="headline-text">{slide.body_text}</p>
+        {slide.image_url && <img className="post-media" src={asset(slide.image_url)} alt="" loading="lazy" />}
+        <SourceLink slide={slide} />
+      </div>
+    );
+  }
   if (!hasAuthor && slide.outlet) {
     return (
       <div className="slide-surface quote-card">
