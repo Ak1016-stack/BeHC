@@ -10,7 +10,9 @@ FILM-n1,SAMPLE-FILM,1,FALSE,Sample Critic,@sample_critic,,"Saw Lanternfall at an
 FILM-n2,SAMPLE-FILM,2,FALSE,,,Placeholder Arts,"Early festival reactions are split, with several critics calling the film ""overlong.""",,,,,TRUE
 FILM-m1,SAMPLE-FILM,3,TRUE,,,,,images/sample-market-film.svg,,66,2026-11-29 18:00 GST,TRUE
 T28-n1,TEST-2028,1,FALSE,,,Reuters · Nov 25,US third-quarter GDP growth revised sharply higher,,https://www.reuters.com/business/finance/us-third-quarter-gdp-growth-revised-sharply-higher-2026-11-25/,,,TRUE
-T28-n2,TEST-2028,2,FALSE,,,Reuters · Nov 25,New York court upholds Mayor Mamdani's rent freeze,,https://www.reuters.com/world/us/new-york-court-upholds-mayor-mamdanis-rent-freeze-2026-11-25/,,,TRUE
-T28-n3,TEST-2028,3,FALSE,,,Reuters · Nov 24,US consumer confidence surges to highest level in nearly two years,,https://www.reuters.com/world/us/us-consumer-confidence-surges-highest-level-nearly-two-years-2026-11-24/,,,TRUE
-T28-n4,TEST-2028,4,FALSE,,,Reuters · Nov 24,"Democrats aim to reverse Trump's slashes to US food aid, path unclear",,https://www.reuters.com/world/us/democrats-aim-reverse-trumps-slashes-us-food-aid-path-unclear-2026-11-24/,,,TRUE
-T28-m1,TEST-2028,5,TRUE,,,,,images/test-2028-party-market.png,,68,2026-11-29,FALSE
+T28-t1,TEST-2028,2,FALSE,Sample Analyst,@sample_analyst,,Strong growth and record confidence usually help the party already in the White House. Hard to square with where the betting odds are heading.,,,,,TRUE
+T28-n2,TEST-2028,3,FALSE,,,Reuters · Nov 25,New York court upholds Mayor Mamdani's rent freeze,,https://www.reuters.com/world/us/new-york-court-upholds-mayor-mamdanis-rent-freeze-2026-11-25/,,,TRUE
+T28-t2,TEST-2028,4,FALSE,Sample Politics Desk,@sample_politics,,Watch: two possible 2028 contenders were asked the same question about the economy last night. Very different answers.,images/sample-still-interview.svg,,,,TRUE
+T28-n3,TEST-2028,5,FALSE,,,Reuters · Nov 24,US consumer confidence surges to highest level in nearly two years,,https://www.reuters.com/world/us/us-consumer-confidence-surges-highest-level-nearly-two-years-2026-11-24/,,,TRUE
+T28-n4,TEST-2028,6,FALSE,,,Reuters · Nov 24,"Democrats aim to reverse Trump's slashes to US food aid, path unclear",,https://www.reuters.com/world/us/democrats-aim-reverse-trumps-slashes-us-food-aid-path-unclear-2026-11-24/,,,TRUE
+T28-m1,TEST-2028,7,TRUE,,,,,images/test-2028-party-market.png,,68,2026-11-29,FALSE

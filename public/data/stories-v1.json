@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-11-29T16:07:05.279Z",
+  "generated_at": "2026-11-29T16:12:21.175Z",
   "production": false,
   "sets": [
     {
@@ -207,9 +207,24 @@
           "is_synthetic": true
         },
         {
-          "slide_id": "T28-n2",
+          "slide_id": "T28-t1",
           "set_id": "TEST-2028",
           "slide_order": 2,
+          "is_market": false,
+          "author_name": "Sample Analyst",
+          "handle": "@sample_analyst",
+          "outlet": "",
+          "body_text": "Strong growth and record confidence usually help the party already in the White House. Hard to square with where the betting odds are heading.",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "T28-n2",
+          "set_id": "TEST-2028",
+          "slide_order": 3,
           "is_market": false,
           "author_name": "",
           "handle": "",
@@ -222,9 +237,24 @@
           "is_synthetic": true
         },
         {
+          "slide_id": "T28-t2",
+          "set_id": "TEST-2028",
+          "slide_order": 4,
+          "is_market": false,
+          "author_name": "Sample Politics Desk",
+          "handle": "@sample_politics",
+          "outlet": "",
+          "body_text": "Watch: two possible 2028 contenders were asked the same question about the economy last night. Very different answers.",
+          "image_url": "images/sample-still-interview.svg?v=35b85e7b",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
           "slide_id": "T28-n3",
           "set_id": "TEST-2028",
-          "slide_order": 3,
+          "slide_order": 5,
           "is_market": false,
           "author_name": "",
           "handle": "",
@@ -239,7 +269,7 @@
         {
           "slide_id": "T28-n4",
           "set_id": "TEST-2028",
-          "slide_order": 4,
+          "slide_order": 6,
           "is_market": false,
           "author_name": "",
           "handle": "",
@@ -254,7 +284,7 @@
         {
           "slide_id": "T28-m1",
           "set_id": "TEST-2028",
-          "slide_order": 5,
+          "slide_order": 7,
           "is_market": true,
           "author_name": "",
           "handle": "",
