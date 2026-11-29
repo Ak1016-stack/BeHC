@@ -11,6 +11,7 @@
 // Output: public/data/stories-v1.json (true_outcome is removed; analysis reads it from the Sheet).
 
 import { readFile, writeFile, access } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -75,6 +76,19 @@ async function imageExists(url) {
   catch { return false; }
 }
 
+// Add a short fingerprint of the image's content to its address (images/x.png?v=1a2b3c4d),
+// so a replaced image with the same file name is never served from an old cache.
+async function versioned(url) {
+  if (!url || /^https?:\/\//.test(url)) return url;
+  const clean = url.replace(/\?.*$/, '');
+  try {
+    const buf = await readFile(path.join(root, 'public', clean.replace(/^\/+/, '')));
+    return `${clean}?v=${createHash('sha256').update(buf).digest('hex').slice(0, 8)}`;
+  } catch {
+    return clean;
+  }
+}
+
 const [setRows, slideRows] = await Promise.all([load(setsSrc), load(slidesSrc)]);
 
 // ---- Sets ----
@@ -118,6 +132,7 @@ for (const [n, r] of slideRows.entries()) {
   if (!slide.is_market && !slide.body_text && !slide.image_url) err(where, 'non-market slide needs body_text or image_url');
   if (!slide.is_synthetic && !slide.source_url) warn(where, 'real content without source_url');
   if (!(await imageExists(slide.image_url))) err(where, `image not found: public/${slide.image_url}`);
+  else slide.image_url = await versioned(slide.image_url);
   if (production && slide.is_synthetic) err(where, 'sample (is_synthetic) row in a production build');
 
   set.slides.push(slide);
