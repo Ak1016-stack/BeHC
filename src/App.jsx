@@ -88,7 +88,6 @@ function Preview({ data }) {
     <Shell>
       <nav className="toolbar">
         <a href={link({})}>← All sets</a>
-        <span className="tag">{condition.replace('_', ' ')}{condition === 'full' ? ` · ${order.replace('_', ' ')}` : ''}</span>
       </nav>
       {step === 'carousel' ? (
         <Carousel slides={slides} title={set.title} logger={logger} onFinish={() => setStep('question')} />
@@ -96,7 +95,6 @@ function Preview({ data }) {
         <AnswerScreen
           set={set}
           logger={logger}
-          progress={{ index: 0, total: 1 }}
           previewNote="Preview: this answer is not recorded."
           onNext={(a) => { setLast(a); setStep('carousel'); }}
         />
@@ -158,7 +156,6 @@ function SampleSession({ data }) {
     <Shell>
       <nav className="toolbar">
         <span className="meta">Post {i + 1} of {plan.length}</span>
-        <span className="tag">Sample session · not recorded</span>
       </nav>
       {step === 'carousel' && (
         <Carousel key={`c-${i}`} slides={buildSlides(set, p.condition, p.order)} title={set.title} logger={logger} onFinish={() => setStep('question')} />
@@ -168,7 +165,6 @@ function SampleSession({ data }) {
           key={`q-${i}`}
           set={set}
           logger={logger}
-          progress={{ index: i, total: plan.length }}
           onNext={(a) => { save(a); setStep('carousel'); setI(i + 1); }}
         />
       )}

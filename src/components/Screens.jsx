@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { sliderSummary } from '../events.js';
-import { FEED_ACCOUNT } from './Carousel.jsx';
 
 // Familiarity: "Nothing" plus five stars (0–5).
 const FAMILIARITY_LABELS = ['Nothing', 'Very little', 'A little', 'Some', 'Quite a lot', 'A lot'];
@@ -23,7 +22,7 @@ function Star({ filled }) {
 //   1. the estimate (0–100% slider), handle hidden until the first tap
 //   2. familiarity, asked retrospectively, shown only after the estimate
 // Confidence is not asked; it is inferred later from timing and slider behavior.
-export function AnswerScreen({ set, onNext, logger, previewNote, progress }) {
+export function AnswerScreen({ set, onNext, logger, previewNote }) {
   const shownAt = useRef(performance.now());
   const firstTouchAt = useRef(null);
   const values = useRef([]);
@@ -64,30 +63,9 @@ export function AnswerScreen({ set, onNext, logger, previewNote, progress }) {
     onNext(summary);
   }
 
-  const total = progress?.total ?? 1;
-  const at = progress?.index ?? 0;
-
   return (
     <section className="answer">
-      <div className="pill answer-head">
-        <span className="pill-account">
-          <span className="mini-avatar" aria-hidden="true">rf</span>
-          {FEED_ACCOUNT}
-        </span>
-        <span className="pill-divider" aria-hidden="true" />
-        <span className="pill-dots" aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => (
-            <span key={i} className={i < at ? 'pdot done' : i === at ? 'pdot now' : 'pdot'} />
-          ))}
-        </span>
-        <span className="pill-divider" aria-hidden="true" />
-        <span className="pill-count">
-          <strong>{at + 1}</strong> of {total}
-        </span>
-      </div>
-
       <div className="card">
-        <p className="card-label">Your estimate</p>
         <p className="card-q">{set.question_text}</p>
         <div className="slider-wrap">
           {touched && (

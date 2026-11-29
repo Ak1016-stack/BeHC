@@ -1,9 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { IntroCard, MarketCard, PostCard } from './Cards.jsx';
 
-// The account name shown on every post. Deliberately generic, so it isn't mistaken for a real outlet.
-export const FEED_ACCOUNT = 'research.feed';
-
 const Icon = {
   heart: (
     <path d="M16.8 3.5c-2 0-3.6 1-4.8 2.7C10.8 4.5 9.2 3.5 7.2 3.5 4.3 3.5 2 5.9 2 8.9c0 5.3 8.1 11 10 11.6 1.9-.6 10-6.3 10-11.6 0-3-2.3-5.4-5.2-5.4Z" />
@@ -26,7 +23,7 @@ function Svg({ name }) {
   );
 }
 
-// Instagram-style carousel post: account header, swipeable media (CSS scroll-snap),
+// Feed-style carousel post: swipeable media (CSS scroll-snap),
 // slide counter, dots, decorative action icons (no counts) and a caption.
 // Logs slide_enter / slide_leave (with dwell time), back swipes, image enlargements,
 // and which slide was on screen when the participant chose to continue.
@@ -83,14 +80,6 @@ export default function Carousel({ slides, title, logger, onFinish, finishLabel 
 
   return (
     <article className="ig-post">
-      <header className="ig-head">
-        <span className="ig-ring" aria-hidden="true">
-          <span className="ig-avatar">rf</span>
-        </span>
-        <span className="ig-account">{FEED_ACCOUNT}</span>
-        <span className="ig-more" aria-hidden="true">•••</span>
-      </header>
-
       <div className="ig-media">
         <div className="track" ref={track} onScroll={onScroll}>
           {slides.map((s, i) => (
@@ -127,7 +116,7 @@ export default function Carousel({ slides, title, logger, onFinish, finishLabel 
       </div>
 
       <p className="ig-caption">
-        <strong>{FEED_ACCOUNT}</strong> {title}
+        {title}
       </p>
 
       {onFinish && (
