@@ -1,9 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { sliderSummary } from '../events.js';
+import { FEED_ACCOUNT } from './Carousel.jsx';
 
-// One answer screen per set, styled as a story with stickers:
-//   1. the estimate: a slider sticker (0–100%), handle hidden until the first tap
-//   2. familiarity: appears only after the estimate, asked retrospectively
+// Familiarity: "Nothing" plus five stars (0–5).
+const FAMILIARITY_LABELS = ['Nothing', 'Very little', 'A little', 'Some', 'Quite a lot', 'A lot'];
+
+function Star({ filled }) {
+  return (
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+      <path
+        d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5-4.8-4.5 6.5-.8L12 2.6Z"
+        fill={filled ? 'var(--gold)' : 'none'}
+        stroke={filled ? 'var(--gold)' : 'var(--star-empty)'}
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+// One answer screen per set, in this order:
+//   1. the estimate (0–100% slider), handle hidden until the first tap
+//   2. familiarity, asked retrospectively, shown only after the estimate
 // Confidence is not asked; it is inferred later from timing and slider behavior.
 export function AnswerScreen({ set, onNext, logger, previewNote, progress }) {
   const shownAt = useRef(performance.now());
@@ -28,10 +46,16 @@ export function AnswerScreen({ set, onNext, logger, previewNote, progress }) {
     setTouched(true);
   }
 
+  function pickFamiliarity(v) {
+    setFamiliarity(v);
+    logger?.log('familiarity_selected', { value: v });
+  }
+
   function submit() {
     const summary = {
       probability: prob,
       familiarity,
+      familiarity_scale: '0-5',
       time_to_first_touch_ms: Math.round(firstTouchAt.current - shownAt.current),
       time_to_submit_ms: Math.round(performance.now() - shownAt.current),
       ...sliderSummary(values.current),
@@ -44,74 +68,88 @@ export function AnswerScreen({ set, onNext, logger, previewNote, progress }) {
   const at = progress?.index ?? 0;
 
   return (
-    <section className="story">
-      <div className="story-progress" aria-label={`Story ${at + 1} of ${total}`}>
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={i < at ? 'bar done' : i === at ? 'bar now' : 'bar'} />
-        ))}
+    <section className="answer">
+      <div className="pill answer-head">
+        <span className="pill-account">
+          <span className="mini-avatar" aria-hidden="true">rf</span>
+          {FEED_ACCOUNT}
+        </span>
+        <span className="pill-divider" aria-hidden="true" />
+        <span className="pill-dots" aria-hidden="true">
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className={i < at ? 'pdot done' : i === at ? 'pdot now' : 'pdot'} />
+          ))}
+        </span>
+        <span className="pill-divider" aria-hidden="true" />
+        <span className="pill-count">
+          <strong>{at + 1}</strong> of {total}
+        </span>
       </div>
 
-      <div className="story-body">
-        <div className="sticker">
-          <p className="sticker-q">{set.question_text}</p>
-          <div className="slider-wrap">
-            {touched && (
-              <span className="slider-bubble" style={{ left: `calc(${prob}% + ${14 - prob * 0.28}px)` }}>
-                {prob}%
-              </span>
-            )}
-            <input
-              className={touched ? 'prob-slider' : 'prob-slider untouched'}
-              type="range"
-              min="0"
-              max="100"
-              step="1"
-              value={prob}
-              style={{ '--fill': touched ? `${prob}%` : '0%' }}
-              onChange={(e) => onSlide(Number(e.target.value))}
-              aria-label={`Chance that ${set.target_option} happens, in percent`}
-            />
-          </div>
-          <div className="sticker-scale">
-            <span>0% · certainly not</span>
-            <span>100% · certainly</span>
-          </div>
-          {!touched && <p className="sticker-hint">Tap or drag the line to answer</p>}
+      <div className="card">
+        <p className="card-label">Your estimate</p>
+        <p className="card-q">{set.question_text}</p>
+        <div className="slider-wrap">
+          {touched && (
+            <span className="slider-bubble" style={{ left: `calc(${prob}% + ${14 - prob * 0.28}px)` }}>
+              {prob}%
+            </span>
+          )}
+          <input
+            className={touched ? 'prob-slider' : 'prob-slider untouched'}
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={prob}
+            style={{ '--fill': touched ? `${prob}%` : '0%' }}
+            onChange={(e) => onSlide(Number(e.target.value))}
+            aria-label={`Chance that ${set.target_option} happens, in percent`}
+          />
         </div>
+        <div className="card-scale">
+          <span>0% · certainly not</span>
+          <span>100% · certainly</span>
+        </div>
+        {!touched && <p className="card-hint">Tap or drag the line to answer</p>}
+      </div>
 
-        {touched && (
-          <div className="sticker">
-            <p className="sticker-q small">Before seeing these slides, how much did you know about this?</p>
-            <div className="rating" role="radiogroup" aria-label="Familiarity from 0 to 10">
-              {Array.from({ length: 11 }, (_, i) => (
+      {touched && (
+        <div className="card">
+          <p className="card-q small">Before seeing these slides, how much did you know about this?</p>
+          <div className="pill rating-pill" role="radiogroup" aria-label="How much you knew, from nothing to a lot">
+            <button
+              role="radio"
+              aria-checked={familiarity === 0}
+              className={familiarity === 0 ? 'none-chip on' : 'none-chip'}
+              onClick={() => pickFamiliarity(0)}
+            >
+              Nothing
+            </button>
+            <span className="pill-divider" aria-hidden="true" />
+            <span className="stars">
+              {[1, 2, 3, 4, 5].map((n) => (
                 <button
-                  key={i}
+                  key={n}
                   role="radio"
-                  aria-checked={familiarity === i}
-                  className={familiarity === i ? 'rating-btn on' : 'rating-btn'}
-                  onClick={() => {
-                    setFamiliarity(i);
-                    logger?.log('familiarity_selected', { value: i });
-                  }}
+                  aria-checked={familiarity === n}
+                  aria-label={FAMILIARITY_LABELS[n]}
+                  className="star-btn"
+                  onClick={() => pickFamiliarity(n)}
                 >
-                  {i}
+                  <Star filled={familiarity !== null && familiarity >= n} />
                 </button>
               ))}
-            </div>
-            <div className="sticker-scale">
-              <span>Nothing</span>
-              <span>A lot</span>
-            </div>
+            </span>
           </div>
-        )}
-      </div>
+          <p className="rating-label">{familiarity === null ? 'Tap to rate' : FAMILIARITY_LABELS[familiarity]}</p>
+        </div>
+      )}
 
-      <div className="story-foot">
-        {previewNote && <p className="story-note">{previewNote}</p>}
-        <button className="story-next" disabled={!touched || familiarity === null} onClick={submit}>
-          Next
-        </button>
-      </div>
+      {previewNote && <p className="answer-note">{previewNote}</p>}
+      <button className="answer-next" disabled={!touched || familiarity === null} onClick={submit}>
+        Next
+      </button>
     </section>
   );
 }
