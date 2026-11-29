@@ -1,6 +1,8 @@
 /* Light mode only. Feed styling modeled on social apps; no third-party logos or wordmarks. */
 :root {
-  --bg: #fafafa;
+  --bg: #0c1014;
+  --on-bg: #e7e9ea;
+  --on-bg-muted: #8b98a5;
   --surface: #ffffff;
   --text: #000000;
   --text-soft: #262626;
@@ -31,7 +33,7 @@
 html, body {
   margin: 0;
   background: var(--bg);
-  color: var(--text);
+  color: var(--on-bg);
   font-family: var(--font);
   font-size: 15px;
   line-height: 1.4;
@@ -59,7 +61,10 @@ button { font: inherit; color: inherit; }
 
 h1 { font-size: 24px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
 h2 { font-size: 20px; font-weight: 800; margin: 0; }
-.meta { color: var(--muted); font-size: 13px; margin: 0; }
+.meta { color: var(--on-bg-muted); font-size: 13px; margin: 0; }
+/* Everything inside a white surface keeps dark text. */
+.ig-post, .card, .set-item, .summary, .debug, .lightbox-close { color: var(--text); }
+.set-item .meta, .summary .meta { color: var(--muted); }
 .error { color: var(--badge); }
 
 /* ---- Gallery ---- */
@@ -288,7 +293,7 @@ h2 { font-size: 20px; font-weight: 800; margin: 0; }
   padding: 16px;
 }
 .lightbox img { max-width: 100%; max-height: 85vh; border-radius: 8px; }
-.lightbox-close { position: absolute; bottom: 24px; color: #fff; font-size: 13px; opacity: 0.8; }
+.lightbox-close { position: absolute; bottom: 24px; color: #fff !important; font-size: 13px; opacity: 0.8; }
 
 /* ---- Answer screen: square white cards, gold accents ---- */
 .answer { display: flex; flex-direction: column; gap: 14px; }
@@ -398,7 +403,7 @@ h2 { font-size: 20px; font-weight: 800; margin: 0; }
 .star-btn:active { transform: scale(0.88); }
 .rating-label { text-align: center; margin: 10px 0 0; font-size: 15px; font-weight: 600; color: var(--slate-dark); }
 
-.answer-note { margin: 0; text-align: center; color: var(--slate-light); font-size: 12px; }
+.answer-note { margin: 0; text-align: center; color: var(--on-bg-muted); font-size: 12px; }
 
 /* ---- Preview-only extras ---- */
 .summary { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); border-radius: 12px; overflow: hidden; }
