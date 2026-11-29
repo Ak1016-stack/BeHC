@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" font-family="system-ui, sans-serif">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2b4f"/><stop offset="1" stop-color="#3a1f3d"/></linearGradient></defs>
+<rect width="640" height="360" fill="url(#g)"/>
+<circle cx="250" cy="170" r="70" fill="#ffffff" opacity="0.10"/><rect x="190" y="235" width="120" height="125" rx="40" fill="#ffffff" opacity="0.10"/>
+<circle cx="420" cy="180" r="62" fill="#ffffff" opacity="0.08"/><rect x="368" y="240" width="104" height="120" rx="36" fill="#ffffff" opacity="0.08"/>
+<rect x="0" y="300" width="640" height="60" fill="#000" opacity="0.45"/>
+<text x="24" y="337" font-size="20" font-weight="700" fill="#fff">SAMPLE INTERVIEW · still frame</text>
+<circle cx="320" cy="160" r="38" fill="#000" opacity="0.45"/><path d="M308,140 L340,160 L308,180 Z" fill="#fff"/>
+</svg>

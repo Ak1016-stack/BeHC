@@ -1,0 +1,11 @@
+slide_id,set_id,slide_order,is_market,author_name,handle,outlet,body_text,image_url,source_url,shown_probability,as_of,is_synthetic
+SEN-n1,SAMPLE-SEN,1,FALSE,Sample Analyst,@sample_analyst,,"Two days before the vote, a senior figure in Reyes's own party has endorsed her opponent. Party officials say they're stunned.",,,,,TRUE
+SEN-n2,SAMPLE-SEN,2,FALSE,,,Placeholder News,"""That was one of the most painful interviews I've ever watched,"" said a long-time party colleague after the endorsement was explained on air.",,,,,TRUE
+SEN-n3,SAMPLE-SEN,3,FALSE,Sample Reporter,@sample_reporter,,"Asked about the endorsement, Reyes said: ""I'm focused on voters, not on party drama."" Her campaign says it had its second-best fundraising day the next morning.",images/sample-still-sen.svg,,,,TRUE
+SEN-m1,SAMPLE-SEN,4,TRUE,,,,,images/sample-market-sen.svg,,74,2026-11-29 18:00 GST,TRUE
+FOOT-n1,SAMPLE-FOOT,1,FALSE,Sample Football Writer,@sample_footy,,"Harbor City's captain and top scorer both missed training today. The club calls it ""precautionary.""",,,,,TRUE
+FOOT-n2,SAMPLE-FOOT,2,FALSE,,,Placeholder Sport,Eastbridge United have won their last five away games and conceded only once.,,,,,TRUE
+FOOT-m1,SAMPLE-FOOT,3,TRUE,,,,,images/sample-market-foot.svg,,58,2026-11-29 18:00 GST,TRUE
+FILM-n1,SAMPLE-FILM,1,FALSE,Sample Critic,@sample_critic,,"Saw Lanternfall at an early screening. Gorgeous to look at, but the last hour drags badly.",,,,,TRUE
+FILM-n2,SAMPLE-FILM,2,FALSE,,,Placeholder Arts,"Early festival reactions are split, with several critics calling the film ""overlong.""",,,,,TRUE
+FILM-m1,SAMPLE-FILM,3,TRUE,,,,,images/sample-market-film.svg,,66,2026-11-29 18:00 GST,TRUE

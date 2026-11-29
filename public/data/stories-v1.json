@@ -1,0 +1,187 @@
+{
+  "version": "v1",
+  "generated_at": "2026-11-29T14:23:45.974Z",
+  "production": false,
+  "sets": [
+    {
+      "set_id": "SAMPLE-SEN",
+      "title": "Northvale Senate race (sample)",
+      "intro_text": "Northvale, a fictional US state, elects a senator next week. The two candidates are Dana Reyes and Tom Hollis.",
+      "question_text": "What is the chance Dana Reyes wins the Northvale Senate race?",
+      "target_option": "Dana Reyes",
+      "domain": "politics",
+      "slides": [
+        {
+          "slide_id": "SEN-n1",
+          "set_id": "SAMPLE-SEN",
+          "slide_order": 1,
+          "is_market": false,
+          "author_name": "Sample Analyst",
+          "handle": "@sample_analyst",
+          "outlet": "",
+          "body_text": "Two days before the vote, a senior figure in Reyes's own party has endorsed her opponent. Party officials say they're stunned.",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "SEN-n2",
+          "set_id": "SAMPLE-SEN",
+          "slide_order": 2,
+          "is_market": false,
+          "author_name": "",
+          "handle": "",
+          "outlet": "Placeholder News",
+          "body_text": "\"That was one of the most painful interviews I've ever watched,\" said a long-time party colleague after the endorsement was explained on air.",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "SEN-n3",
+          "set_id": "SAMPLE-SEN",
+          "slide_order": 3,
+          "is_market": false,
+          "author_name": "Sample Reporter",
+          "handle": "@sample_reporter",
+          "outlet": "",
+          "body_text": "Asked about the endorsement, Reyes said: \"I'm focused on voters, not on party drama.\" Her campaign says it had its second-best fundraising day the next morning.",
+          "image_url": "images/sample-still-sen.svg",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "SEN-m1",
+          "set_id": "SAMPLE-SEN",
+          "slide_order": 4,
+          "is_market": true,
+          "author_name": "",
+          "handle": "",
+          "outlet": "",
+          "body_text": "",
+          "image_url": "images/sample-market-sen.svg",
+          "source_url": "",
+          "shown_probability": 74,
+          "as_of": "2026-11-29 18:00 GST",
+          "is_synthetic": true
+        }
+      ]
+    },
+    {
+      "set_id": "SAMPLE-FOOT",
+      "title": "Harbor City FC vs Eastbridge United (sample)",
+      "intro_text": "Two fictional clubs meet on Saturday in a league match.",
+      "question_text": "What is the chance Harbor City FC wins the match?",
+      "target_option": "Harbor City FC",
+      "domain": "football",
+      "slides": [
+        {
+          "slide_id": "FOOT-n1",
+          "set_id": "SAMPLE-FOOT",
+          "slide_order": 1,
+          "is_market": false,
+          "author_name": "Sample Football Writer",
+          "handle": "@sample_footy",
+          "outlet": "",
+          "body_text": "Harbor City's captain and top scorer both missed training today. The club calls it \"precautionary.\"",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "FOOT-n2",
+          "set_id": "SAMPLE-FOOT",
+          "slide_order": 2,
+          "is_market": false,
+          "author_name": "",
+          "handle": "",
+          "outlet": "Placeholder Sport",
+          "body_text": "Eastbridge United have won their last five away games and conceded only once.",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "FOOT-m1",
+          "set_id": "SAMPLE-FOOT",
+          "slide_order": 3,
+          "is_market": true,
+          "author_name": "",
+          "handle": "",
+          "outlet": "",
+          "body_text": "",
+          "image_url": "images/sample-market-foot.svg",
+          "source_url": "",
+          "shown_probability": 58,
+          "as_of": "2026-11-29 18:00 GST",
+          "is_synthetic": true
+        }
+      ]
+    },
+    {
+      "set_id": "SAMPLE-FILM",
+      "title": "Lanternfall reviews (sample)",
+      "intro_text": "Lanternfall, a fictional film, opens next week. Critics' reviews will be collected on a review site.",
+      "question_text": "What is the chance Lanternfall's critics' score ends above 80%?",
+      "target_option": "Score above 80%",
+      "domain": "entertainment",
+      "slides": [
+        {
+          "slide_id": "FILM-n1",
+          "set_id": "SAMPLE-FILM",
+          "slide_order": 1,
+          "is_market": false,
+          "author_name": "Sample Critic",
+          "handle": "@sample_critic",
+          "outlet": "",
+          "body_text": "Saw Lanternfall at an early screening. Gorgeous to look at, but the last hour drags badly.",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "FILM-n2",
+          "set_id": "SAMPLE-FILM",
+          "slide_order": 2,
+          "is_market": false,
+          "author_name": "",
+          "handle": "",
+          "outlet": "Placeholder Arts",
+          "body_text": "Early festival reactions are split, with several critics calling the film \"overlong.\"",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": true
+        },
+        {
+          "slide_id": "FILM-m1",
+          "set_id": "SAMPLE-FILM",
+          "slide_order": 3,
+          "is_market": true,
+          "author_name": "",
+          "handle": "",
+          "outlet": "",
+          "body_text": "",
+          "image_url": "images/sample-market-film.svg",
+          "source_url": "",
+          "shown_probability": 66,
+          "as_of": "2026-11-29 18:00 GST",
+          "is_synthetic": true
+        }
+      ]
+    }
+  ]
+}
