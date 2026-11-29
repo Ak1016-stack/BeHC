@@ -22,6 +22,7 @@ The study is in development. Preview pages record nothing.
    npm run export:production                        # refuses to run if any is_synthetic row remains
    ```
    This validates every row and writes `public/data/stories-v1.json`. `true_outcome` is removed.
+   Or, with no setup: in GitHub, open **Actions → Sync from Sheet → Run workflow**. It downloads the [content Sheet](https://docs.google.com/spreadsheets/d/1seqmtg6GO1451-OnxkHJHwiwEuGk5pUrtP_mkNQQD88/edit), validates it, commits the data file if anything changed and redeploys the site. Tick "production" for the live study. The Sheet must stay viewable by anyone with the link.
 3. **Commit** the data file. Each commit is a versioned snapshot of exactly what participants saw.
 4. **Deploy**: pushing to `main` builds and publishes to GitHub Pages (`.github/workflows/deploy.yml`). The same repo deploys on Vercel with no changes; Vercel ignores the workflow and serves at `/`.
 

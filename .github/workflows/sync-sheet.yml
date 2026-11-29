@@ -1,0 +1,66 @@
+name: Sync from Sheet
+
+# Run by hand from the Actions tab: downloads the Sets and Slides tabs from the content Sheet,
+# validates every row, commits the new data file if it changed, then redeploys the site.
+# If validation fails, nothing is committed; the run log lists every problem.
+
+on:
+  workflow_dispatch:
+    inputs:
+      production:
+        description: 'Live-study build (refuses sample/is_synthetic rows)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  # The content Sheet must be viewable by anyone with the link (or published to the web).
+  SHEET_ID: 1seqmtg6GO1451-OnxkHJHwiwEuGk5pUrtP_mkNQQD88
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      - name: Download, validate and export
+        env:
+          SETS_CSV: https://docs.google.com/spreadsheets/d/${{ env.SHEET_ID }}/gviz/tq?tqx=out:csv&headers=1&sheet=Sets
+          SLIDES_CSV: https://docs.google.com/spreadsheets/d/${{ env.SHEET_ID }}/gviz/tq?tqx=out:csv&headers=1&sheet=Slides
+        run: |
+          if [ "${{ inputs.production }}" = "true" ]; then
+            npm run export:production
+          else
+            npm run export
+          fi
+
+      - name: Commit the data file if it changed
+        id: commit
+        run: |
+          # generated_at changes on every run, so compare the content without it
+          if git diff --quiet -I'"generated_at"' -- public/data/stories-v1.json; then
+            echo "No content changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/stories-v1.json
+          git commit -m "Sync content from Sheet${{ inputs.production && ' (production)' || '' }}"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with the workflow token don't trigger other workflows, so start the deploy directly.
+      - name: Redeploy the site
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
