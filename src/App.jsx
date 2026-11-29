@@ -34,7 +34,7 @@ function Shell({ children, wide }) {
 function Gallery({ data }) {
   return (
     <Shell wide>
-      <h1>Market Cards Study — preview</h1>
+      <h1>Market Cards Study</h1>
       <p className="meta">
         Data version {data.version} · generated {data.generated_at?.slice(0, 16).replace('T', ' ')} ·{' '}
         {data.production ? 'production build' : 'development build (sample content allowed)'}
@@ -96,6 +96,7 @@ function Preview({ data }) {
         <AnswerScreen
           set={set}
           logger={logger}
+          progress={{ index: 0, total: 1 }}
           previewNote="Preview: this answer is not recorded."
           onNext={(a) => { setLast(a); setStep('carousel'); }}
         />
@@ -156,7 +157,7 @@ function SampleSession({ data }) {
   return (
     <Shell>
       <nav className="toolbar">
-        <span className="meta">Story {i + 1} of {plan.length}</span>
+        <span className="meta">Post {i + 1} of {plan.length}</span>
         <span className="pill">Sample session · not recorded</span>
       </nav>
       {step === 'carousel' && (
@@ -167,6 +168,7 @@ function SampleSession({ data }) {
           key={`q-${i}`}
           set={set}
           logger={logger}
+          progress={{ index: i, total: plan.length }}
           onNext={(a) => { save(a); setStep('carousel'); setI(i + 1); }}
         />
       )}

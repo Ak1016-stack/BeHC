@@ -3,7 +3,8 @@ import { asset } from '../data.js';
 
 function initials(name = '') {
   return name
-    .split(/\s+/)
+    .replace(/^@/, '')
+    .split(/[\s_.]+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
@@ -15,65 +16,92 @@ export function SampleBadge({ show }) {
   return <span className="sample-badge">SAMPLE</span>;
 }
 
-// Context card shown first in every condition.
+// First slide of every set: a news-carousel title card.
 export function IntroCard({ slide, title }) {
   return (
-    <article className="card intro-card">
-      <p className="eyebrow">Background</p>
-      <h2>{title}</h2>
+    <div className="slide-surface intro-card">
+      <span className="intro-eyebrow">Background</span>
+      <h2 className="intro-title">{title}</h2>
       <p className="intro-text">{slide.body_text}</p>
-      <p className="hint">Swipe to continue →</p>
-    </article>
+      <span className="intro-swipe">Swipe →</span>
+    </div>
   );
 }
 
-// Any non-market slide. It shows whichever fields are filled:
-// text only (context), author + text (a post), image + text (a still frame), outlet + text (a quote).
+// Any non-market slide. Layout follows the filled fields:
+//   author or handle -> a screenshot-style social post
+//   outlet only      -> a news quote graphic
+//   text only        -> a plain text card
 export function PostCard({ slide }) {
   const hasAuthor = slide.author_name || slide.handle;
+  if (!hasAuthor && slide.outlet) {
+    return (
+      <div className="slide-surface quote-card">
+        <SampleBadge show={slide.is_synthetic} />
+        <span className="quote-mark" aria-hidden="true">“</span>
+        <p className="quote-text">{slide.body_text}</p>
+        {slide.image_url && <img className="post-media" src={asset(slide.image_url)} alt="" loading="lazy" />}
+        <span className="quote-outlet">{slide.outlet}</span>
+        <SourceLink slide={slide} />
+      </div>
+    );
+  }
   return (
-    <article className="card post-card">
+    <div className="slide-surface post-surface">
       <SampleBadge show={slide.is_synthetic} />
-      {(hasAuthor || slide.outlet) && (
-        <header className="post-head">
-          {hasAuthor && <div className="avatar" aria-hidden="true">{initials(slide.author_name || slide.handle)}</div>}
-          <div className="who">
-            {slide.author_name && <span className="name">{slide.author_name}</span>}
-            {slide.handle && <span className="handle">{slide.handle}</span>}
-            {!hasAuthor && slide.outlet && <span className="name">{slide.outlet}</span>}
-          </div>
-          {hasAuthor && slide.outlet && <span className="outlet">{slide.outlet}</span>}
-        </header>
-      )}
-      {slide.body_text && <p className="post-text">{slide.body_text}</p>}
-      {slide.image_url && (
-        <img className="post-media" src={asset(slide.image_url)} alt="" loading="lazy" />
-      )}
-      {slide.source_url && !slide.is_synthetic && (
-        <a className="source" href={slide.source_url} target="_blank" rel="noreferrer">
-          Source
-        </a>
-      )}
-    </article>
+      <div className="post-card">
+        {hasAuthor && (
+          <header className="post-head">
+            <div className="avatar" aria-hidden="true">{initials(slide.author_name || slide.handle)}</div>
+            <div className="who">
+              {slide.author_name && <span className="name">{slide.author_name}</span>}
+              <span className="handle">
+                {slide.handle}
+                {slide.handle && slide.outlet ? ' · ' : ''}
+                {slide.outlet}
+              </span>
+            </div>
+          </header>
+        )}
+        {slide.body_text && <p className="post-text">{slide.body_text}</p>}
+        {slide.image_url && <img className="post-media" src={asset(slide.image_url)} alt="" loading="lazy" />}
+        <SourceLink slide={slide} />
+      </div>
+    </div>
   );
 }
 
-// Market slide: the screenshot, full width, tap to enlarge.
+function SourceLink({ slide }) {
+  if (!slide.source_url || slide.is_synthetic) return null;
+  return (
+    <a className="source" href={slide.source_url} target="_blank" rel="noreferrer">
+      Source
+    </a>
+  );
+}
+
+// Market slide: the screenshot, fitted to the frame, tap to enlarge.
 export function MarketCard({ slide, onEnlarge }) {
   const [open, setOpen] = useState(false);
   return (
-    <article className="card market-card">
+    <div className="slide-surface market-surface">
       <SampleBadge show={slide.is_synthetic} />
-      <button className="market-img-btn" onClick={() => { setOpen(true); onEnlarge?.(); }} aria-label="Enlarge market image">
+      <button
+        className="market-img-btn"
+        onClick={() => {
+          setOpen(true);
+          onEnlarge?.();
+        }}
+        aria-label="Enlarge market image"
+      >
         <img src={asset(slide.image_url)} alt="Prediction market chart" />
       </button>
-      {slide.as_of && <p className="as-of">Captured {slide.as_of}</p>}
       {open && (
         <div className="lightbox" role="dialog" aria-label="Market image" onClick={() => setOpen(false)}>
           <img src={asset(slide.image_url)} alt="Prediction market chart, enlarged" />
           <span className="lightbox-close">Tap to close</span>
         </div>
       )}
-    </article>
+    </div>
   );
 }
