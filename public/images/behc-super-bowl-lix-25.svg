@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+<rect width="1200" height="750" fill="#fff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#16243a">
+<text x="64" y="74" font-size="23" letter-spacing="2" fill="#46617f">HISTORICAL MARKET DATA</text>
+<text x="64" y="146" font-size="46" font-weight="700">Who will win Super Bowl LIX?</text>
+<text x="64" y="195" font-size="25" fill="#526479">Snapshot: 3 February 2025, 2:24 p.m. EST</text>
+<line x1="64" y1="233" x2="1136" y2="233" stroke="#dce2ea"/>
+<text x="64" y="315" font-size="33">Kansas City Chiefs</text>
+<text x="1136" y="322" font-size="64" font-weight="700" text-anchor="end" fill="#245bde">54%</text>
+<rect x="64" y="353" width="1072" height="23" rx="11" fill="#eaf0fb"/>
+<rect x="64" y="353" width="578.88" height="23" rx="11" fill="#245bde"/>
+<text x="64" y="452" font-size="33">Philadelphia Eagles</text>
+<text x="1136" y="459" font-size="64" font-weight="700" text-anchor="end">46%</text>
+<rect x="64" y="490" width="1072" height="23" rx="11" fill="#eef1f5"/>
+<rect x="64" y="490" width="493.12" height="23" rx="11" fill="#61758d"/>
+<line x1="64" y1="570" x2="1136" y2="570" stroke="#dce2ea"/>
+<text x="64" y="620" font-size="24">Kalshi probabilities reported by SportsBettingDime</text>
+<text x="64" y="662" font-size="21" fill="#526479">Redrawn from the published table. Not an original Kalshi screenshot.</text>
+</g></svg>
