@@ -7,17 +7,24 @@ downloaded as Excel for analysis. Never collect responses in the public content 
 
 ## Current status
 
-The application and collector code are implemented locally. Collector unit tests
-cover validation, duplicate retries, formula escaping, closed collection and the
-survey's saved-answer requirement. The frontend production build passes. A local
-browser test with a mocked collector also passed midpoint entry, failed-save retry,
-refresh recovery with the exact same submission, all four events, survey decline,
-and completion without resubmission.
-**Google authorization, deployment and a real cross-origin save are not verified.**
-`public/pilot-config.json` deliberately has an empty endpoint, so live collection
-is disabled. No response Sheet has been created and no response data collected.
+The Google collector is authorized and deployed; the response workbook was verified
+as private to its owner. Its `/exec` URL is configured in `public/pilot-config.json`.
+The invitation key remains in private Script Properties and in the invitation link.
 
-## One-time activation (normally performed by the implementer)
+Five collector unit tests pass, and the frontend builds with the GitHub Pages base
+path. A local browser test with a mocked collector passed midpoint entry, failed-save
+retry, refresh recovery with the identical submission, all four events, survey
+decline, and completion without resubmission. A real anonymous API smoke test then
+saved four event answers plus one survey, confirmed retry deduplication, rejected an
+invalid invitation and verified `Access-Control-Allow-Origin: *` on both Google
+response hops. Those artificial records have `client_build=deployment-smoke-test`;
+exclude that marker from analysis. They are not participant observations.
+
+Keep content frozen during recruitment. The online authoring Sheet is independent
+of these private response tabs; only run content sync when intentionally publishing
+the next content release, using the prepared current-event workbook/templates.
+
+## Recreating or updating the deployment
 
 1. Place `Code.gs` in the owner's Apps Script project. Run `setupPilot()` once.
    Google will request authorization to create/access Sheets. It creates a new

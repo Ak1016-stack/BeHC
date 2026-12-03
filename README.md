@@ -10,11 +10,12 @@ Participants swipe through a set of slides (news posts and market screenshots), 
 | `news_only` | intro + news |
 | `market_only` | intro + market |
 
-The study is in development. Preview pages record nothing. A small-pilot mode can
-save responses into a separate private Google Sheet through Apps Script, without
-participant accounts. Its code is implemented; Google authorization and live
-deployment are still pending. The empty `public/pilot-config.json` endpoint keeps
-collection disabled. See [the pilot setup and limits](apps-script/README.md).
+Preview pages record nothing. The small-pilot mode saves responses into a separate
+private Google Sheet through Apps Script, without participant accounts. The Google
+collector is authorized and deployed, and its endpoint is configured in
+`public/pilot-config.json`. Participants need the complete invitation link, including
+its private fragment; the invitation key is not in this repository.
+See [the pilot setup and limits](apps-script/README.md).
 
 ## How it fits together
 
