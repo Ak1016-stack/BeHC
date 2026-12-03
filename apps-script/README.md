@@ -11,7 +11,7 @@ The Google collector is authorized and deployed; the response workbook was verif
 as private to its owner. Its `/exec` URL is configured in `public/pilot-config.json`.
 The invitation key remains in private Script Properties and in the invitation link.
 
-Five collector unit tests pass, and the frontend builds with the GitHub Pages base
+Collector contention, migration and frontend retry tests pass, and the frontend builds with the GitHub Pages base
 path. A local browser test with a mocked collector passed midpoint entry, failed-save
 retry, refresh recovery with the identical submission, all four events, survey
 decline, and completion without resubmission. A real anonymous API smoke test then
@@ -29,15 +29,22 @@ the next content release, using the prepared current-event workbook/templates.
 1. Place `Code.gs` in the owner's Apps Script project. Run `setupPilot()` once.
    Google will request authorization to create/access Sheets. It creates a new
    private spreadsheet and the `Responses` and `Survey` tabs automatically.
-2. Deploy as a Web app, executing as the owner, accessible to **Anyone**. This
+2. Run `preparePilotV2()` to initialize row reservations. For an existing v1
+   deployment, first update that same deployment to a new version (preserving
+   its URL), let all v1 executions finish, then run `preparePilotV2()`. Until
+   preparation completes, v2 returns a retryable maintenance response. This
+   function indexes existing rows without changing them and is safe to rerun.
+   Do not sort, insert, move or delete rows in the response tabs during collection;
+   use a separate analysis copy or filter views. Stable row positions are required.
+3. Deploy as a Web app, executing as the owner, accessible to **Anyone**. This
    exposes a submission endpoint, not the spreadsheet or a response-reading API.
    A Workspace administrator may disallow anonymous Apps Script web apps.
-3. Put the deployment's `/exec` URL into `public/pilot-config.json`. Keep the
+4. Put the deployment's `/exec` URL into `public/pilot-config.json`. Keep the
    Script Properties' `INVITE_KEY` out of source control and public config.
-4. Share the hosted frontend URL with `#study=INVITE_KEY` appended, only with the
+5. Share the hosted frontend URL with `#study=INVITE_KEY` appended, only with the
    intended pilot participants. The invitation is a bearer write capability;
    anyone who receives/forwards it can submit. It never permits reading responses.
-5. Test one complete session in a fresh browser: confirm four Responses rows and
+6. Test one complete session in a fresh browser: confirm four Responses rows and
    one Survey row in the private Sheet. Test a lost acknowledgement and retry.
    Confirm ContentService redirects work in the actual deployed browser/CORS path.
    Do not use `fetch(..., {mode:'no-cors'})`: its opaque result cannot confirm a save.
@@ -64,9 +71,14 @@ is retained as a distinct answer. Survey decline still completes the study.
 - Response spreadsheet stays private; the endpoint has no response-reading route.
 - An unguessable shared invitation is required; no Google credentials are shipped.
 - Server validates sizes, types, ranges, assignment consistency and allowed options.
-- Spreadsheet-formula text is escaped. A ScriptLock serializes duplicate checks
-  and writes. Exact retries return an acknowledgement without appending again;
-  conflicting repeats are rejected.
+- Spreadsheet-formula text is escaped. A short ScriptLock reserves a unique row
+  in Script Properties. All normal Sheets reads/writes happen outside that lock.
+  Overlapping identical requests write the same values to the same row; confirmed
+  retries return immediately. Conflicting repeats are rejected. A stalled Sheets
+  request cannot block other participants from reserving rows.
+- The browser retries transient saves with bounded backoff and the identical
+  submission ID/payload. It advances only after a matching acknowledgement.
+  A failed save remains available for manual retry after refresh.
 - Answers are locally persisted before sending. The next event appears only after
   a matching server acknowledgement. Refresh retains pending answers and events.
 - One completed session is remembered in the same browser. Clearing storage or
@@ -74,8 +86,12 @@ is retained as a distinct answer. Survey decline still completes the study.
 - Assignment/conditions come from the frontend in this pilot. It is not a
   tamper-resistant experiment, a bot-resistant public service, or guaranteed
   one-person-one-submission. This matches a small trusted recruitment group.
-- Apps Script/Sheets quotas apply. The collector caps each tab at 10,000 rows;
-  the invitation does not prevent quota exhaustion if forwarded or abused.
+- Apps Script/Sheets quotas apply. The collector caps the receipt ledger at
+  1,000 answer/survey records total (about 200 complete four-event sessions),
+  reserving headroom below the Script Properties storage quota. Both tabs are
+  preallocated to `MAX_ROWS` (10,000 by default). Do not delete receipt properties
+  or reset counters during collection. This is a small-pilot design; use a database
+  before expanding it. The invitation does not prevent quota exhaustion if abused.
 - Set Script Property `ACCEPTING=false` to close collection. Rotate `INVITE_KEY`
   if the link leaks. Do not rotate it during an active participant session.
 - Raw optional survey answers remain on the participant's device while unfinished;

@@ -1,4 +1,4 @@
-// BeHC small-pilot response collector. Run setupPilot once as the owner.
+// BeHC small-pilot collector. New install: setupPilot(), then preparePilotV2().
 // Deploy as Web app: execute as yourself, access Anyone. Keep the Sheet private.
 // INVITE_KEY lives only in Script Properties and in the shared study-link fragment.
 var ANSWER_COLUMNS = ['record_key','submission_id','received_at','participant_id','data_version','content_sha256','client_build','set_id','condition','block_order','position','assigned_slide_ids','seen_slide_ids','probability','familiarity','time_to_first_touch_ms','time_to_submit_ms','slider_changes','slider_path','slider_reversals','events_json','plan_json','consent_version','consented_at','payload_sha256'];
@@ -28,9 +28,43 @@ function setupPilot() {
  console.log('Setup complete. Keep INVITE_KEY private; retrieve it from Project Settings → Script Properties.');
 }
 
+// Run only after updating the existing deployment to v2 and letting v1 executions
+// finish. The readiness marker is written last; failures can safely be retried.
+function preparePilotV2(){
+ var props=PropertiesService.getScriptProperties(),lock=LockService.getScriptLock();
+ lock.waitLock(1000);
+ try{
+  if(props.getProperty('STORAGE_REVISION')==='2'){console.log('Storage v2 is already ready.');return;}
+  var book=SpreadsheetApp.openById(props.getProperty('SHEET_ID')),updates={},total=0;
+  [['Responses',ANSWER_COLUMNS],['Survey',SURVEY_COLUMNS]].forEach(function(pair){
+   var tab=book.getSheetByName(pair[0]),rows=tab.getDataRange().getValues();
+   if(JSON.stringify(rows[0])!==JSON.stringify(pair[1]))throw new Error('Unexpected headers; migration stopped.');
+   var seen={};
+   rows.slice(1).forEach(function(row,i){
+    if(!row[0])return;
+    if(seen[row[0]])throw new Error('Duplicate legacy record; migration stopped.');
+    seen[row[0]]=true;
+    if(!row[1]||!row[row.length-1])throw new Error('Incomplete legacy record; migration stopped.');
+    updates[receiptKey_(pair[0],row[0])]=JSON.stringify({r:i+2,s:row[1],f:row[row.length-1],t:row[2] instanceof Date?row[2].toISOString():row[2],h:row[5],done:true});
+    total++;
+   });
+   updates['NEXT_'+pair[0]]=String(rows.length+1);
+   var capacity=Number(props.getProperty('MAX_ROWS')||10000);
+   if(tab.getMaxRows()<capacity)tab.insertRowsAfter(tab.getMaxRows(),capacity-tab.getMaxRows());
+  });
+  if(total>1000)throw new Error('Pilot receipt limit exceeded; migration stopped.');
+  updates.LEDGER_COUNT=String(total);
+  props.setProperties(updates);
+  SpreadsheetApp.flush();
+  props.setProperty('STORAGE_REVISION','2');
+  console.log('Storage v2 ready. Indexed '+total+' existing records; all responses preserved.');
+ }finally{lock.releaseLock();}
+}
+
 // Health only: GET never returns spreadsheet content or credentials.
-function doGet(){return output_({ok:true,service:'BeHC pilot collector',schema:'pilot-v1'});}
+function doGet(){return output_({ok:true,service:'BeHC pilot collector',schema:'pilot-v2',storage_ready:PropertiesService.getScriptProperties().getProperty('STORAGE_REVISION')==='2'});}
 function doPost(e){
+ var storage=false;
  try {
   if(!e||!e.postData||e.postData.contents.length>65000)throw new Error('Invalid request size.');
   var input=JSON.parse(e.postData.contents),props=PropertiesService.getScriptProperties();
@@ -38,34 +72,54 @@ function doPost(e){
   if(!key||input.invite_key!==key)throw new Error('Invalid study link.');
   if(props.getProperty('ACCEPTING')!=='true')throw new Error('This study is closed.');
   delete input.invite_key;
-  var record=validate_(input);
-  var fingerprint=digest_(JSON.stringify(input));
-  var lock=LockService.getScriptLock();lock.waitLock(15000);
-  try {
-   var book=SpreadsheetApp.openById(props.getProperty('SHEET_ID'));
-   var tab=book.getSheetByName(record.tab), count=tab.getLastRow();
-   var existing=count>1?tab.getRange(2,1,count-1,record.columns.length).getValues():[];
-   var previous=existing.find(function(row){return row[0]===record.key;});
-   if(previous){
-    if(previous[1]!==input.submission_id||previous[previous.length-1]!==fingerprint)throw new Error('An answer already exists for this event.');
-    return output_({ok:true,submission_id:input.submission_id,duplicate:true});
-   }
-   var closes=props.getProperty('CLOSES_AT');
-   if(input.kind==='answer'&&closes&&Date.now()>=Date.parse(closes))throw new Error('This study release has closed.');
-   if(count>=Number(props.getProperty('MAX_ROWS')||10000))throw new Error('Response limit reached.');
-   if(input.kind==='survey'){
-    var rows=book.getSheetByName('Responses').getDataRange().getValues();
-    var trials=rows.slice(1).filter(function(r){return r[3]===input.participant_id&&r[5]===input.content_sha256;});
-    if(trials.length!==input.plan.length||!input.plan.every(function(t){return trials.some(function(r){return r[7]===t.set_id;});}))throw new Error('Save every event answer before the survey.');
-   }
-   var values=record.values;values.push(input.consent_version,input.consented_at,fingerprint);
-   // Text escaping prevents spreadsheet formulas supplied in optional text fields.
-   tab.getRange(count+1,1,1,values.length).setValues([values.map(cell_)]);
-   SpreadsheetApp.flush();
-   return output_({ok:true,submission_id:input.submission_id});
-  } finally {lock.releaseLock();}
- } catch(error){return output_({ok:false,error:String(error.message||'Unable to save.').slice(0,180)});}
+  var record=validate_(input),fingerprint=digest_(JSON.stringify(input));
+  storage=true;
+  if(props.getProperty('STORAGE_REVISION')!=='2')fail_('The collector is being updated. Please retry shortly.','MAINTENANCE',true);
+  if(input.kind==='survey')input.plan.forEach(function(trial){
+   var raw=props.getProperty(receiptKey_('Responses',input.participant_id+':'+trial.set_id)),prior=raw&&JSON.parse(raw);
+   if(!prior||!prior.done||prior.h!==input.content_sha256)fail_('Save every event answer before the survey.','MISSING_ANSWER',false);
+  });
+  var propertyKey=receiptKey_(record.tab,record.key),receipt=reserve_(props,propertyKey,record,input,fingerprint);
+  if(receipt.done)return output_({ok:true,submission_id:input.submission_id,duplicate:true});
+  // Each submission owns a stable row. All Sheets I/O is OUTSIDE the lock.
+  // Overlapping retries write identical values to the same row, never append.
+  record.values[2]=receipt.t;
+  var values=record.values.concat([input.consent_version,input.consented_at,fingerprint]);
+  var tab=SpreadsheetApp.openById(props.getProperty('SHEET_ID')).getSheetByName(record.tab);
+  tab.getRange(receipt.r,1,1,values.length).setValues([values.map(cell_)]);
+  SpreadsheetApp.flush();
+  receipt.done=true;props.setProperty(propertyKey,JSON.stringify(receipt));
+  return output_({ok:true,submission_id:input.submission_id});
+ }catch(error){
+  if(storage&&!error.code){console.error('Collector storage operation failed: '+String(error.message).slice(0,180));return output_({ok:false,code:'STORAGE_BUSY',retryable:true,retry_after_ms:2000,error:'Saving is taking longer than usual. Your answer is kept; please retry.'});}
+  return output_({ok:false,code:error.code||'INVALID_REQUEST',retryable:!!error.retryable,retry_after_ms:error.retryable?1500:undefined,error:String(error.message||'Unable to save.').slice(0,180)});
+ }
 }
+function receiptKey_(tab,key){return 'row2_'+digest_(tab+':'+key);}
+function reserve_(props,propertyKey,record,input,fingerprint){
+ var lock=LockService.getScriptLock();
+ if(!lock.tryLock(1000))fail_('The collector is busy. Retrying is safe.','BUSY',true);
+ try{
+  var raw=props.getProperty(propertyKey),prior=raw&&JSON.parse(raw);
+  if(prior){
+   if(prior.s!==input.submission_id||prior.f!==fingerprint)fail_('An answer already exists for this event.','CONFLICT',false);
+   return prior;
+  }
+  var closes=props.getProperty('CLOSES_AT');
+  if(input.kind==='answer'&&closes&&Date.now()>=Date.parse(closes))fail_('This study release has closed.','CLOSED',false);
+  var next=Number(props.getProperty('NEXT_'+record.tab)),total=Number(props.getProperty('LEDGER_COUNT')||0);
+  if(!Number.isInteger(next)||next<2)fail_('The collector needs maintenance.','MAINTENANCE',true);
+  // Receipts stay below Script Properties' storage quota for this small pilot.
+  if(next>Number(props.getProperty('MAX_ROWS')||10000)||total>=1000)fail_('Response limit reached.','CAPACITY',false);
+  var receipt={r:next,s:input.submission_id,f:fingerprint,t:record.values[2],h:input.content_sha256,done:false};
+  // Advance counters first. A failed property write may leave a gap, never a
+  // reused row. Do not touch Sheets unless the reservation is persisted.
+  props.setProperties((function(){var update={LEDGER_COUNT:String(total+1)};update['NEXT_'+record.tab]=String(next+1);return update;})());
+  props.setProperty(propertyKey,JSON.stringify(receipt));
+  return receipt;
+ }finally{lock.releaseLock();}
+}
+function fail_(message,code,retryable){var error=new Error(message);error.code=code;error.retryable=retryable;throw error;}
 
 function validate_(x){
  if(!x||typeof x!=='object'||Array.isArray(x))throw new Error('Invalid payload.');

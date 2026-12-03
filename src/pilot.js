@@ -17,17 +17,32 @@ export function newSession(data,hash,invite){
 export function envelope(session,config,patch){
  return {participant_id:session.participant_id,data_version:session.data_version,content_sha256:session.content_sha256,consent_version:session.consent_version,consented_at:session.consented_at,client_build:import.meta.env?.VITE_BUILD_SHA||config.client_build||'pilot-v1',plan:session.plan,invite_key:session.invite_key,submission_id:crypto.randomUUID(),...patch};
 }
-export async function send(endpoint,payload){
+export async function send(endpoint,payload,options={}){
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint))throw new Error('The study collector has not been configured.');
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
- try{
-  // text/plain avoids an unsupported CORS preflight. Never use no-cors: an
-  // opaque response cannot prove that Google actually saved the answer.
-  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload),redirect:'follow',credentials:'omit',signal:controller.signal});
-  if(!response.ok)throw new Error('The response service could not be reached.');
-  const ack=await response.json();
-  if(!ack.ok||ack.submission_id!==payload.submission_id)throw new Error(ack.error||'The service did not confirm this answer.');
-  return ack;
- }catch(e){if(e.name==='AbortError')throw new Error('Saving timed out. Your answer is kept on this device; please retry.');throw e;}
- finally{clearTimeout(timer);}
+ const fetchImpl=options.fetchImpl||fetch,sleep=options.sleep||(ms=>new Promise(resolve=>setTimeout(resolve,ms)));
+ const body=JSON.stringify(payload); // Freeze the exact request across retries.
+ const started=Date.now(),budget=90000,maxAttempts=5;
+ for(let attempt=0;attempt<maxAttempts;attempt++){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(45000,budget-(Date.now()-started)));
+  let retryAfter=0;
+  try{
+   // text/plain avoids an unsupported CORS preflight. Only an explicit,
+   // matching acknowledgement may advance the participant to the next event.
+   const response=await fetchImpl(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,redirect:'follow',credentials:'omit',signal:controller.signal});
+   if(!response.ok){
+    const error=new Error('The response service could not be reached.');
+    error.permanent=![408,429].includes(response.status)&&response.status<500;throw error;
+   }
+   const ack=await response.json();
+   if(!ack.ok){const error=new Error(ack.error||'The service did not confirm this answer.');error.permanent=!ack.retryable;retryAfter=Number(ack.retry_after_ms)||0;throw error;}
+   if(ack.submission_id!==payload.submission_id){const error=new Error('The service did not confirm this answer. Please retry.');error.permanent=true;throw error;}
+   return ack;
+  }catch(error){
+   if(error.permanent)throw error;
+   const delay=Math.min(8000,Math.max(retryAfter,750*2**attempt))+Math.floor(Math.random()*250);
+   if(attempt===maxAttempts-1||Date.now()-started+delay>=budget)throw new Error('Saving has not been confirmed yet. Your answer is kept on this device; please retry.');
+   options.onRetry?.(attempt+1);
+   await sleep(delay);
+  }finally{clearTimeout(timer);}
+ }
 }
