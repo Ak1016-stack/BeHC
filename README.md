@@ -10,7 +10,12 @@ Participants swipe through a set of slides (news posts and market screenshots), 
 | `news_only` | intro + news |
 | `market_only` | intro + market |
 
-The study is in development. Preview pages record nothing.
+Preview pages record nothing. The small-pilot mode saves responses into a separate
+private Google Sheet through Apps Script, without participant accounts. The Google
+collector is authorized and deployed, and its endpoint is configured in
+`public/pilot-config.json`. Participants need the complete invitation link, including
+its private fragment; the invitation key is not in this repository.
+See [the pilot setup and limits](apps-script/README.md).
 
 ## How it fits together
 
@@ -38,7 +43,7 @@ The study is in development. Preview pages record nothing.
 
 ## What is collected per set
 
-One answer screen after each carousel: the estimate (0–100% slider, handle hidden until the first tap so no starting point anchors the answer), then familiarity on a 1–5 star scale (1 = nothing, 5 = a lot; tap to choose, double-tap to confirm, no zero option), asked retrospectively ("Before seeing these slides, how much did you know about this?"). Confidence is not asked; it is inferred from behavior:
+One answer screen after each carousel: the estimate (0–100% slider, handle hidden until deliberate interaction), then familiarity on a 1–5 star scale (1 = nothing, 5 = a lot; tap to choose, then use Save and continue), asked retrospectively ("Before seeing these slides, how much did you know about this?"). Confidence is not asked. The following behavioral measures are recorded directly and should not be treated as validated confidence scores:
 
 - time to first touch and time to submit on the answer screen
 - slider adjustments after the first touch, total distance moved, direction reversals

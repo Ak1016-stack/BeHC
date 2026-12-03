@@ -30,7 +30,7 @@ function Svg({ name }) {
 export default function Carousel({ slides, title, logger, onFinish, finishLabel = 'Continue' }) {
   const track = useRef(null);
   const [index, setIndex] = useState(0);
-  const [maxSeen, setMaxSeen] = useState(0);
+  const [seen, setSeen] = useState(()=>new Set([0]));
   const enteredAt = useRef(performance.now());
   const current = useRef(0);
 
@@ -38,7 +38,7 @@ export default function Carousel({ slides, title, logger, onFinish, finishLabel 
 
   useEffect(() => {
     setIndex(0);
-    setMaxSeen(0);
+    setSeen(new Set([0]));
     current.current = 0;
     enteredAt.current = performance.now();
     if (track.current) track.current.scrollTo({ left: 0 });
@@ -55,7 +55,7 @@ export default function Carousel({ slides, title, logger, onFinish, finishLabel 
     enteredAt.current = now;
     current.current = i;
     setIndex(i);
-    setMaxSeen((m) => Math.max(m, i));
+    setSeen(s=>new Set([...s,i]));
   }
 
   function onScroll() {
@@ -76,7 +76,7 @@ export default function Carousel({ slides, title, logger, onFinish, finishLabel 
     onFinish();
   }
 
-  const allSeen = maxSeen >= slides.length - 1;
+  const allSeen = seen.size === slides.length;
 
   return (
     <article className="ig-post">

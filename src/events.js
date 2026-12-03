@@ -3,9 +3,9 @@
 //
 // Every event: { type, t (ms since session start), at (ISO time), set_id, ...details }
 
-export function createLogger() {
+export function createLogger({initialEvents=[],onEvent}={}) {
   const start = performance.now();
-  const events = [];
+  const events = [...initialEvents];
   let context = {};
 
   return {
@@ -20,6 +20,7 @@ export function createLogger() {
         ...context,
         ...details,
       });
+      onEvent?.(events);
     },
     events: () => events,
   };

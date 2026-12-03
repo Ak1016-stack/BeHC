@@ -3,6 +3,7 @@ import Carousel from './components/Carousel.jsx';
 import { AnswerScreen } from './components/Screens.jsx';
 import { createLogger } from './events.js';
 import { CONDITIONS, ORDERS, assign, buildSlides, loadStories, mainMarket } from './data.js';
+import PilotSession from './components/PilotSession.jsx';
 
 const params = new URLSearchParams(window.location.search);
 
@@ -13,16 +14,19 @@ function link(query) {
 export default function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [pilot, setPilot] = useState(null);
 
   useEffect(() => {
     loadStories().then(setData).catch((e) => setError(e.message));
+    fetch(import.meta.env.BASE_URL+'pilot-config.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(setPilot).catch(()=>setPilot({}));
   }, []);
 
   if (error) return <Shell><p className="error">{error}</p></Shell>;
-  if (!data) return <Shell><p>Loading…</p></Shell>;
+  if (!data || !pilot) return <Shell><p>Loading…</p></Shell>;
 
   if (params.get('preview')) return <Preview data={data} />;
   if (params.get('session') === 'preview') return <SampleSession data={data} />;
+  if (pilot.endpoint && params.get('researcher') !== 'preview') return <Shell><PilotSession data={data} config={pilot}/></Shell>;
   return <Gallery data={data} />;
 }
 

@@ -3,7 +3,6 @@ import { sliderSummary } from '../events.js';
 
 // Familiarity: one to five stars (1–5). There is no zero option.
 const FAMILIARITY_LABELS = [null, 'Nothing', 'A little', 'Some', 'Quite a lot', 'A lot'];
-const DOUBLE_TAP_MS = 400;
 
 function Star({ filled }) {
   return (
@@ -22,17 +21,18 @@ function Star({ filled }) {
 // One answer screen per set, in this order:
 //   1. the estimate (0–100% slider), handle hidden until the first tap
 //   2. familiarity, asked retrospectively, shown only after the estimate
-// A single tap on a star selects it; a double tap on a star confirms and moves on.
-// Confidence is not asked; it is inferred later from timing and slider behavior.
-export function AnswerScreen({ set, onNext, logger, previewNote }) {
+// Explicit submission works with touch, mouse and keyboard. Behavioral metrics
+// are recorded directly; they are not a validated confidence score.
+export function AnswerScreen({ set, onNext, logger, previewNote, initialAnswer,locked=false }) {
   const shownAt = useRef(performance.now());
   const firstTouchAt = useRef(null);
   const values = useRef([]);
-  const lastTap = useRef({ star: null, at: 0 });
   const done = useRef(false);
-  const [prob, setProb] = useState(50);
-  const [touched, setTouched] = useState(false);
-  const [familiarity, setFamiliarity] = useState(null);
+  const [prob, setProb] = useState(initialAnswer?.probability ?? 50);
+  const [touched, setTouched] = useState(Boolean(initialAnswer));
+  const [familiarity, setFamiliarity] = useState(initialAnswer?.familiarity ?? null);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState('');
 
   useEffect(() => {
     shownAt.current = performance.now();
@@ -40,7 +40,7 @@ export function AnswerScreen({ set, onNext, logger, previewNote }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function onSlide(v) {
-    if (!touched) {
+    if (firstTouchAt.current===null) {
       firstTouchAt.current = performance.now();
       logger?.log('slider_first_touch', { value: v });
     }
@@ -51,30 +51,23 @@ export function AnswerScreen({ set, onNext, logger, previewNote }) {
 
   function tapStar(n) {
     if (done.current) return;
-    const now = performance.now();
-    const isDouble = lastTap.current.star === n && now - lastTap.current.at < DOUBLE_TAP_MS;
-    lastTap.current = { star: n, at: now };
-    if (isDouble) {
-      logger?.log('familiarity_confirmed', { value: n });
-      submit(n);
-      return;
-    }
     setFamiliarity(n);
     logger?.log('familiarity_selected', { value: n });
   }
 
-  function submit(fam) {
-    done.current = true;
-    const summary = {
+  async function submit(fam) {
+    if(done.current||!touched||fam===null)return;
+    done.current = true;setSaving(true);setError('');
+    const summary = initialAnswer || {
       probability: prob,
       familiarity: fam,
       familiarity_scale: '1-5',
-      time_to_first_touch_ms: Math.round(firstTouchAt.current - shownAt.current),
+      time_to_first_touch_ms: Math.max(0,Math.round((firstTouchAt.current ?? shownAt.current) - shownAt.current)),
       time_to_submit_ms: Math.round(performance.now() - shownAt.current),
       ...sliderSummary(values.current),
     };
     logger?.log('answer_submitted', summary);
-    onNext(summary);
+    try {await onNext(summary);}catch(e){setError(e.message||'Unable to save. Please retry.');done.current=false;setSaving(false);}
   }
 
   return (
@@ -96,6 +89,9 @@ export function AnswerScreen({ set, onNext, logger, previewNote }) {
             value={prob}
             style={{ '--fill': touched ? `${prob}%` : '0%' }}
             onChange={(e) => onSlide(Number(e.target.value))}
+            onPointerUp={(e) => {if(!touched)onSlide(Number(e.currentTarget.value));}}
+            onKeyUp={(e) => {if(['ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(e.key)&&!touched)onSlide(Number(e.currentTarget.value));}}
+            disabled={saving||locked}
             aria-label={`Chance that ${set.target_option} happens, in percent`}
           />
         </div>
@@ -117,6 +113,7 @@ export function AnswerScreen({ set, onNext, logger, previewNote }) {
                 aria-checked={familiarity === n}
                 aria-label={`${n} of 5: ${FAMILIARITY_LABELS[n]}`}
                 className="star-btn"
+                disabled={saving||locked}
                 onClick={() => tapStar(n)}
               >
                 <Star filled={familiarity !== null && familiarity >= n} />
@@ -126,9 +123,13 @@ export function AnswerScreen({ set, onNext, logger, previewNote }) {
           <p className="rating-label">
             {familiarity === null ? 'Tap a star to choose' : FAMILIARITY_LABELS[familiarity]}
           </p>
-          <p className="card-hint">{familiarity === null ? '1 star = nothing · 5 stars = a lot' : 'Double-tap a star to confirm'}</p>
+          <p className="card-hint">1 star = nothing · 5 stars = a lot</p>
         </div>
       )}
+
+      <button className="primary" disabled={!touched||familiarity===null||saving} onClick={()=>submit(familiarity)}>{saving?'Saving…':error?'Retry saving':'Save and continue'}</button>
+      {locked&&!saving&&<p className="answer-note">Your submitted answer is kept. Retrying sends the same answer.</p>}
+      {error&&<p role="alert" className="error">{error}</p>}
 
       {previewNote && <p className="answer-note">{previewNote}</p>}
     </section>
