@@ -62,7 +62,7 @@ function preparePilotV2(){
 }
 
 // Health only: GET never returns spreadsheet content or credentials.
-function doGet(){return output_({ok:true,service:'BeHC pilot collector',schema:'pilot-v2',storage_ready:PropertiesService.getScriptProperties().getProperty('STORAGE_REVISION')==='2'});}
+function doGet(){return output_({ok:true,service:'BeHC pilot collector',schema:'pilot-v3',max_events:24,storage_ready:PropertiesService.getScriptProperties().getProperty('STORAGE_REVISION')==='2'});}
 function doPost(e){
  var storage=false;
  try {
@@ -127,7 +127,7 @@ function validate_(x){
  text_(x.data_version,100);text_(x.client_build,100);
  if(x.consent_version!=='pilot-consent-v1'||typeof x.consented_at!=='string'||!Number.isFinite(Date.parse(x.consented_at)))throw new Error('Consent is required.');
  if(!/^[0-9a-f]{64}$/.test(x.content_sha256||''))throw new Error('Invalid content version.');
- if(!Array.isArray(x.plan)||x.plan.length<1||x.plan.length>8)throw new Error('Invalid assignment.');
+ if(!Array.isArray(x.plan)||x.plan.length<1||x.plan.length>24)throw new Error('Invalid assignment.');
  var ids=[];x.plan.forEach(function(t,i){
   text_(t.set_id,100);if(ids.indexOf(t.set_id)>=0)throw new Error('Duplicate event.');ids.push(t.set_id);
   if(['full','news_only','market_only'].indexOf(t.condition)<0||['news_first','market_first'].indexOf(t.order)<0)throw new Error('Invalid condition.');

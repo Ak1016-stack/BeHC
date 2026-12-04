@@ -18,9 +18,9 @@ test('explicit fork approval selects events independently of the shared active f
  assert.deepEqual(data.sets.map(s=>s.set_id),['ONE']);assert.equal(JSON.stringify(data).includes('pilot_approved'),false);
 });
 test('missing approvals and too many approved events fail before publication',async()=>{
- await assert.rejects(compileContent([{...set(),pilot_approved:undefined}],slides(),options),/Approve 1–8/);
+ await assert.rejects(compileContent([{...set(),pilot_approved:undefined}],slides(),options),/Approve 1–24/);
  await assert.rejects(compileContent([{set_id:'ONE'}],slides(),options),/pilot_approved column/);
- await assert.rejects(compileContent(Array.from({length:9},(_,i)=>set('E'+i)),[],options),/at most eight/);
+ await assert.rejects(compileContent(Array.from({length:25},(_,i)=>set('E'+i)),[],options),/at most 24/);
 });
 test('bad approved content is rejected, including missing images and duplicates',async()=>{
  await assert.rejects(compileContent([set(),set()],slides(),options),/duplicate set_id/);
@@ -55,4 +55,11 @@ test('shared immutable image URLs resolve locally without permitting arbitrary r
  const relative='images/releases/'+'a'.repeat(64)+'.svg';
  assert.equal(portableImagePath('https://ak1016-stack.github.io/BeHC/'+relative),relative);
  for(const url of ['https://example.org/'+relative,'https://ak1016-stack.github.io/BeHC/images/mutable.svg','https://ak1016-stack.github.io/BeHC/'+relative+'?changed=1'])assert.equal(portableImagePath(url),url);
+});
+
+test('team testing labels incomplete citations while a normal release still refuses them',async()=>{
+ const rows=slides();rows[0].source_url='';
+ await assert.rejects(compileContent([set()],rows,options),/source_url/);
+ const {data,warnings}=await compileContent([set()],rows,{...options,teamTest:true});
+ assert.equal(data.team_test,true);assert.match(data.version,/^behc-team-test-/);assert.equal(warnings.length,1);
 });

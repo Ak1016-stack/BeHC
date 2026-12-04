@@ -80,3 +80,15 @@ test('migration preserves legacy rows and recognizes their exact retries',()=>{
  assert.equal(c.post(answer()).ok,true);assert.equal(c.tabs.get('Responses').rows.length,3);
  c.prepare();assert.equal(c.tabs.get('Responses').rows.length,3);
 });
+
+test('all thirteen team event answers save and unlock the final survey',()=>{
+ const c=collector(),base=answer();
+ const plan=Array.from({length:13},(_,i)=>({set_id:'TEAM'+i,condition:['full','news_only','market_only'][i%3],order:'news_first',slide_ids:['intro'+i,'slide'+i]}));
+ for(let i=0;i<plan.length;i++){
+  const trial=plan[i],payload={...base,submission_id:randomUUID(),plan,set_id:trial.set_id,position:i+1,condition:trial.condition,order:trial.order,seen_slide_ids:trial.slide_ids};
+  assert.equal(c.post(payload).ok,true);
+ }
+ const survey={...base,kind:'survey',submission_id:randomUUID(),plan,survey_version:'pilot-survey-v1',survey_status:'submitted',survey:{gender:'Prefer not to answer'}};
+ assert.equal(c.post(survey).ok,true);assert.equal(c.tabs.get('Responses').rows.length,14);assert.equal(c.tabs.get('Survey').rows.length,2);
+ assert.equal(c.post({...base,plan:Array.from({length:25},(_,i)=>({...plan[0],set_id:'TOO'+i}))}).ok,false);
+});

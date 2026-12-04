@@ -134,5 +134,13 @@ Archived snapshots and their images are immutable and checked before deployments
 A content update does not reset participation, change pending submission IDs or
 rewrite saved responses. Content/build hashes in response rows identify the release
 and code seen by each participant. The collector and its private spreadsheet do not
-need redeployment for ordinary approved content changes (maximum eight events).
+need redeployment for ordinary approved content changes (maximum 24 events).
 The existing December 9 cutoff still applies until both deadline settings change.
+
+
+For a group test, the Sync from Sheet workflow has a `team_test` option. This
+permits missing source links but labels the snapshot `behc-team-test-*`; normal
+publishing continues to require sources. Filter test content versions out of the
+main analysis. A link with `?test_run=<new-run-id>` starts a separate local test
+session without erasing any earlier session or answers. Reopening that same run
+retains its progress. The collector supports up to 24 events per assignment.
