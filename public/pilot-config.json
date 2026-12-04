@@ -1,5 +1,8 @@
 {
   "endpoint": "https://script.google.com/macros/s/AKfycbxiaPbYRsHGb3gyCfdGRPMCA1dqMOMUagUG2BS1uWAszJ_kSIjx2zmtlBs4bN7zNdixyw/exec",
-  "client_build": "pilot-v1",
+  "client_build": "collection-2026-12-06",
+  "collection_mode": "production",
+  "session_namespace": "behc-study-2026-12-06",
+  "content_sha256": "0e51f809734a40d871563f8f24b155140bebfa5ddd0b72288a6ecc10f4674f38",
   "closes_at": "2026-12-09T00:00:00Z"
 }

@@ -4,7 +4,7 @@ import { AnswerScreen } from './components/Screens.jsx';
 import { createLogger } from './events.js';
 import { CONDITIONS, ORDERS, assign, buildSlides, loadStories, mainMarket } from './data.js';
 import PilotSession from './components/PilotSession.jsx';
-import {savedSession} from './pilot.js';
+import {savedSession,contentHash,retiredPilotLink,assertCollectionRelease} from './pilot.js';
 import {resolveRelease} from './releases.js';
 import {asset} from './data.js';
 
@@ -21,7 +21,7 @@ export default function App() {
   const [pilot, setPilot] = useState(null);
 
   useEffect(() => {
-    async function load(){
+    async function load(config){
       const draft=params.get('draft');
       if(draft){
         if(!/^[a-f0-9]{40}$/.test(draft))throw Error('Invalid content preview link.');
@@ -33,13 +33,19 @@ export default function App() {
       }
       const latest=await loadStories();
       const preview=params.get('preview')||params.get('session')==='preview'||params.get('researcher')==='preview';
-      return preview?latest:resolveRelease(latest,savedSession(),async path=>{
+      if(!preview){
+        if(retiredPilotLink(config))throw Error('This pilot test link has been retired. Please use the final participant invitation.');
+        assertCollectionRelease(latest,await contentHash(latest),config);
+      }
+      return preview?latest:resolveRelease(latest,savedSession(config),async path=>{
         const response=await fetch(asset(path),{cache:'no-store'});
         if(!response.ok)throw Error('Unavailable study release');return response.json();
       });
     }
-    load().then(setData).catch((e) => setError(e.message));
-    fetch(import.meta.env.BASE_URL+'pilot-config.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(setPilot).catch(()=>setPilot({}));
+    fetch(import.meta.env.BASE_URL+'pilot-config.json',{cache:'no-store'})
+      .then(r=>r.ok?r.json():{})
+      .then(config=>{setPilot(config);return load(config);})
+      .then(setData).catch(e=>setError(e.message));
   }, []);
 
   if (error) return <Shell><p className="error">{error}</p></Shell>;
