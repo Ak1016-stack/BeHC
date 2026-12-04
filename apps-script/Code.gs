@@ -67,7 +67,7 @@ function preparePilotV2(){
 }
 
 // Health only: GET never returns spreadsheet content or credentials.
-function doGet(){return output_({ok:true,service:'BeHC pilot collector',schema:'pilot-v4',max_events:24,timing:'viewing-v1',storage_ready:PropertiesService.getScriptProperties().getProperty('STORAGE_REVISION')==='2'});}
+function doGet(){var props=PropertiesService.getScriptProperties();return output_({ok:true,service:'BeHC response collector',schema:'collector-v5',max_events:24,timing:'viewing-v1',storage_ready:props.getProperty('STORAGE_REVISION')==='2',accepting:props.getProperty('ACCEPTING')==='true',collection_mode:props.getProperty('COLLECTION_MODE')||'pilot',content_sha256:props.getProperty('COLLECTION_CONTENT_SHA256')||null});}
 function doPost(e){
  var storage=false;
  try {
@@ -78,6 +78,7 @@ function doPost(e){
   if(props.getProperty('ACCEPTING')!=='true')throw new Error('This study is closed.');
   delete input.invite_key;
   var record=validate_(input),fingerprint=digest_(JSON.stringify(input));
+  validateCollectionRelease_(props,input);
   storage=true;
   if(props.getProperty('STORAGE_REVISION')!=='2')fail_('The collector is being updated. Please retry shortly.','MAINTENANCE',true);
   var answerRows=[];
@@ -111,6 +112,13 @@ function doPost(e){
  }
 }
 function receiptKey_(tab,key){return 'row2_'+digest_(tab+':'+key);}
+function validateCollectionRelease_(props,input){
+ var hash=props.getProperty('COLLECTION_CONTENT_SHA256');
+ if(!hash)return; // Existing pilot installation until owner switches the cohort.
+ if(input.content_sha256!==hash||input.data_version!==props.getProperty('COLLECTION_DATA_VERSION'))fail_('This pilot release has been retired. Please use the final participant invitation.','RETIRED_RELEASE',false);
+ var ids=JSON.parse(props.getProperty('COLLECTION_EVENT_IDS')||'[]'),counts={full:0,news_only:0};
+ if(ids.length!==6||input.plan.length!==6||input.plan.some(function(t){if(ids.indexOf(t.set_id)<0||!Object.prototype.hasOwnProperty.call(counts,t.condition))return true;counts[t.condition]++;return false;})||counts.full!==3||counts.news_only!==3)fail_('This assignment does not match the final six-event study.','INVALID_ASSIGNMENT',false);
+}
 function reserve_(props,propertyKey,record,input,fingerprint){
  var lock=LockService.getScriptLock();
  if(!lock.tryLock(1000))fail_('The collector is busy. Retrying is safe.','BUSY',true);
@@ -178,6 +186,78 @@ function text_(v,max,empty){if(typeof v!=='string'||v.length>max||(!empty&&!v))t
 function cell_(v){return typeof v==='string'&&/^[\s]*[=+@-]/.test(v)?"'"+v:v;}
 function digest_(v){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,v,Utilities.Charset.UTF_8).map(function(b){return ('0'+(b&255).toString(16)).slice(-2);}).join('');}
 function output_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
+
+// Owner-only maintenance entry point; not reachable through doGet/doPost.
+function pauseFinalCollection(){
+ var props=PropertiesService.getScriptProperties();
+ if(props.getProperty('FINAL_COLLECTION_READY'))throw new Error('Final collection is already prepared. Existing responses were preserved.');
+ props.setProperties({ACCEPTING:'false',FINAL_PAUSED_AT:new Date().toISOString()});
+ console.log('Collection paused. Response rows and reservations are unchanged.');
+}
+
+var FINAL_COLLECTION_SPEC={content_sha256:'0e51f809734a40d871563f8f24b155140bebfa5ddd0b72288a6ecc10f4674f38',data_version:'behc-approved-0cac6b71f096',event_ids:['CNAI27','SPACEX30','OAIPRICE','OSCAR27','FEDDEC26','DEM28GN']};
+function finalRows_(book){
+ return [['Responses',ANSWER_COLUMNS],['Survey',SURVEY_COLUMNS]].map(function(pair){
+  var tab=book.getSheetByName(pair[0]);if(!tab)throw new Error('Missing '+pair[0]+' tab.');
+  var rows=tab.getRange(1,1,Math.max(1,tab.getLastRow()),pair[1].length).getValues();
+  if(JSON.stringify(rows[0])!==JSON.stringify(pair[1]))throw new Error('Unexpected '+pair[0]+' headers. Nothing cleared.');
+  return {name:pair[0],tab:tab,columns:pair[1],rows:rows};
+ });
+}
+function finalLedgerDigest_(values){
+ return digest_(JSON.stringify(Object.keys(values).filter(function(k){return k.indexOf('row2_')===0||['NEXT_Responses','NEXT_Survey','LEDGER_COUNT','STORAGE_REVISION'].indexOf(k)>=0;}).sort().map(function(k){return [k,values[k]];})));
+}
+function requireFinalPause_(props){
+ if(props.getProperty('ACCEPTING')!=='false')throw new Error('Pause collection before maintenance. Nothing cleared.');
+ var paused=Date.parse(props.getProperty('FINAL_PAUSED_AT')||'');
+ if(!Number.isFinite(paused)||Date.now()-paused<7*60*1000)throw new Error('Wait seven minutes after pausing for earlier executions to finish. Nothing cleared.');
+}
+function configureFinalVerification(){
+ var props=PropertiesService.getScriptProperties();
+ if(props.getProperty('FINAL_COLLECTION_READY'))throw new Error('Final collection is already prepared.');
+ if(props.getProperty('ACCEPTING')!=='false')throw new Error('Pause collection before verification.');
+ props.setProperties({COLLECTION_CONTENT_SHA256:FINAL_COLLECTION_SPEC.content_sha256,COLLECTION_DATA_VERSION:FINAL_COLLECTION_SPEC.data_version,COLLECTION_EVENT_IDS:JSON.stringify(FINAL_COLLECTION_SPEC.event_ids),COLLECTION_MODE:'verification',ACCEPTING:'true'});
+ console.log('Final-release verification enabled. Test rows will be archived before collection opens.');
+}
+function backupPilotForFinalCollection(){
+ var props=PropertiesService.getScriptProperties();
+ if(props.getProperty('FINAL_COLLECTION_READY'))throw new Error('Final collection is already prepared. Existing responses preserved.');
+ requireFinalPause_(props);
+ var book=SpreadsheetApp.openById(props.getProperty('SHEET_ID')),items=finalRows_(book),values=props.getProperties();
+ var archive=SpreadsheetApp.create('BeHC — private pilot archive — '+new Date().toISOString());
+ var info=archive.getSheets()[0];info.setName('ArchiveInfo');
+ info.getRange(1,1,5,2).setValues([['Archived at',new Date().toISOString()],['Source spreadsheet',book.getId()],['Purpose','Pilot and prelaunch records; excluded from participant collection'],['Response rows',items[0].rows.length-1],['Survey rows',items[1].rows.length-1]]);
+ items.forEach(function(item){var copy=item.tab.copyTo(archive);copy.setName(item.name);if(JSON.stringify(copy.getRange(1,1,item.rows.length,item.columns.length).getValues())!==JSON.stringify(item.rows))throw new Error('Archive verification failed. Original rows unchanged.');});
+ var state=archive.insertSheet('CollectorState'),entries=Object.keys(values).sort().map(function(k){return [k,cell_(values[k])];});
+ state.getRange(1,1,1,2).setValues([['Property','Value (private)']]);if(entries.length)state.getRange(2,1,entries.length,2).setValues(entries);
+ SpreadsheetApp.flush();
+ props.setProperties({FINAL_BACKUP_ID:archive.getId(),FINAL_BACKUP_DATA_SHA256:digest_(JSON.stringify(items.map(function(item){return [item.name,item.rows];}))),FINAL_BACKUP_LEDGER_SHA256:finalLedgerDigest_(values)});
+ console.log(JSON.stringify({backup_url:archive.getUrl(),responses:items[0].rows.length-1,surveys:items[1].rows.length-1,verified:true}));
+}
+function resetForFinalCollection(){
+ var props=PropertiesService.getScriptProperties();
+ if(props.getProperty('FINAL_COLLECTION_READY')===FINAL_COLLECTION_SPEC.content_sha256){finalCollectionStatus();return;}
+ requireFinalPause_(props);
+ var backupId=props.getProperty('FINAL_BACKUP_ID');if(!backupId)throw new Error('A verified private backup is required. Nothing cleared.');
+ var book=SpreadsheetApp.openById(props.getProperty('SHEET_ID')),items=finalRows_(book);
+ var archived=finalRows_(SpreadsheetApp.openById(backupId));
+ if(digest_(JSON.stringify(archived.map(function(item){return [item.name,item.rows];})))!==props.getProperty('FINAL_BACKUP_DATA_SHA256'))throw new Error('Backup changed; reset stopped.');
+ if(!props.getProperty('FINAL_RESET_IN_PROGRESS')){
+  if(digest_(JSON.stringify(items.map(function(item){return [item.name,item.rows];})))!==props.getProperty('FINAL_BACKUP_DATA_SHA256')||finalLedgerDigest_(props.getProperties())!==props.getProperty('FINAL_BACKUP_LEDGER_SHA256'))throw new Error('Pilot records changed after backup. Make a new backup before clearing.');
+  props.setProperty('FINAL_RESET_IN_PROGRESS',FINAL_COLLECTION_SPEC.content_sha256);
+ }
+ items.forEach(function(item){var filter=item.tab.getFilter();if(filter)filter.remove();if(item.tab.getLastRow()>1)item.tab.getRange(2,1,item.tab.getLastRow()-1,item.columns.length).clearContent();});
+ SpreadsheetApp.flush();
+ if(finalRows_(book).some(function(item){return item.rows.length!==1;}))throw new Error('Rows remain. Collection stays paused.');
+ var clean=props.getProperties();Object.keys(clean).forEach(function(k){if(k.indexOf('row2_')===0)delete clean[k];});
+ Object.assign(clean,{NEXT_Responses:'2',NEXT_Survey:'2',LEDGER_COUNT:'0',STORAGE_REVISION:'2',COLLECTION_CONTENT_SHA256:FINAL_COLLECTION_SPEC.content_sha256,COLLECTION_DATA_VERSION:FINAL_COLLECTION_SPEC.data_version,COLLECTION_EVENT_IDS:JSON.stringify(FINAL_COLLECTION_SPEC.event_ids),COLLECTION_MODE:'production',FINAL_COLLECTION_READY:FINAL_COLLECTION_SPEC.content_sha256,FINAL_CLEANED_AT:new Date().toISOString(),ACCEPTING:'false'});
+ delete clean.FINAL_RESET_IN_PROGRESS;props.setProperties(clean,true);
+ props.setProperty('ACCEPTING','true');finalCollectionStatus();
+}
+function finalCollectionStatus(){
+ var props=PropertiesService.getScriptProperties(),items=finalRows_(SpreadsheetApp.openById(props.getProperty('SHEET_ID'))),values=props.getProperties();
+ console.log(JSON.stringify({mode:props.getProperty('COLLECTION_MODE')||'pilot',accepting:props.getProperty('ACCEPTING')==='true',content_sha256:props.getProperty('COLLECTION_CONTENT_SHA256')||null,responses:items[0].rows.length-1,surveys:items[1].rows.length-1,reservations:Object.keys(values).filter(function(k){return k.indexOf('row2_')===0;}).length,next_response:Number(values.NEXT_Responses),next_survey:Number(values.NEXT_Survey),backup_id:values.FINAL_BACKUP_ID||null}));
+}
 
 // Run once as the owner BEFORE publishing v4. Existing v3 writers still write
 // their original first 25 columns; no response values or receipt keys are moved.

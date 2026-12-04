@@ -114,6 +114,22 @@ test('six-event two-condition assignments save their exposures and unlock the su
  assert.equal(c.post(survey).ok,true);assert.equal(c.tabs.get('Responses').rows.length,7);assert.equal(c.tabs.get('Survey').rows.length,2);
 });
 
+test('production gate rejects pilot versions and wrong assignments before reserving rows',()=>{
+ const c=collector(),base=answer();
+ c.properties.COLLECTION_CONTENT_SHA256=base.content_sha256;c.properties.COLLECTION_DATA_VERSION=base.data_version;
+ const ids=Array.from({length:6},(_,i)=>'FINAL'+i);c.properties.COLLECTION_EVENT_IDS=JSON.stringify(ids);
+ const plan=ids.map((id,i)=>({set_id:id,condition:i%2?'news_only':'full',order:'news_first',slide_ids:[id+'-intro',id+'-news',...(i%2?[]:[id+'-market'])]}));
+ const request=(i)=>({...base,submission_id:randomUUID(),set_id:ids[i],position:i+1,condition:plan[i].condition,order:plan[i].order,plan,seen_slide_ids:plan[i].slide_ids});
+ assert.equal(c.post({...request(0),content_sha256:'b'.repeat(64)}).code,'RETIRED_RELEASE');
+ assert.equal(c.post({...request(0),data_version:'behc-team-test-old'}).code,'RETIRED_RELEASE');
+ assert.equal(c.post(base).code,'INVALID_ASSIGNMENT');
+ const invalid=structuredClone(request(0));invalid.plan[0].condition='market_only';invalid.condition='market_only';assert.equal(c.post(invalid).code,'INVALID_ASSIGNMENT');
+ assert.equal(c.properties.LEDGER_COUNT,'0');assert.equal(c.tabs.get('Responses').rows.length,1);
+ for(let i=0;i<6;i++)assert.equal(c.post(request(i)).ok,true);
+ const survey={...base,plan,kind:'survey',submission_id:randomUUID(),survey_version:'pilot-survey-v1',survey_status:'declined',survey:{}};
+ assert.equal(c.post(survey).ok,true);assert.equal(c.properties.LEDGER_COUNT,'7');
+});
+
 test('new timing summaries are persisted with numeric totals and rejected if inconsistent',()=>{
  const c=collector(),a=answer();
  const per=[{slide_id:'intro',slide_kind:'intro',time_ms:100,foreground_ms:100,legacy_ms:0,visits:1},{slide_id:'news',slide_kind:'post',time_ms:200,foreground_ms:200,legacy_ms:0,visits:1},{slide_id:'market',slide_kind:'market',time_ms:300,foreground_ms:300,legacy_ms:0,visits:1}];

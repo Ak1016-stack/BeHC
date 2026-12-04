@@ -23,6 +23,22 @@ collector is authorized and deployed, and its endpoint is configured in
 its private fragment; the invitation key is not in this repository.
 See [the pilot setup and limits](apps-script/README.md).
 
+## Participant collection release
+
+The participant release for 6 December 2026 uses the six selected events and the
+`behc-approved-0cac6b71f096` content snapshot. Each participant receives three
+news-only events and three news-plus-Kalshi events in shuffled event order, then
+the optional survey. The final config pins the content hash and uses a fresh
+`behc-study-2026-12-06` browser-storage namespace; pilot progress is kept separately.
+Old `test_run` invitations are retired in production mode. Use the final shared
+invitation without a test-run query to recruit participants.
+
+The collector pins the same content hash, version, six event IDs and two-condition
+allocation. A private pilot archive precedes clearing the response tabs and their
+row-reservation ledger. The owner maintenance reset refuses to wipe the final
+collection a second time. [Preparation procedure](apps-script/README.md#final-collection-preparation).
+The existing cutoff remains 9 December 2026 at 00:00 UTC (04:00 Dubai).
+
 ## Independent architecture review
 
 The repository contains the frontend, collector source, content release tooling,

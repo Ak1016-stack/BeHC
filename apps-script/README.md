@@ -5,6 +5,42 @@ current React/Vite hosting; Apps Script writes to a **separate private Google Sh
 Participants do not need accounts or edit/view access to that Sheet. It can be
 downloaded as Excel for analysis. Never collect responses in the public content Sheet.
 
+## Final collection preparation
+
+The 6 December participant cohort is pinned to the reviewed, non-test release
+`behc-approved-0cac6b71f096` and the content hash in `public/pilot-config.json`.
+`COLLECTION_CONTENT_SHA256`, `COLLECTION_DATA_VERSION` and `COLLECTION_EVENT_IDS`
+must match that release. The final server gate accepts the six selected events,
+three `full` and three `news_only`; old pilot-version writes are rejected.
+Production browser sessions use `behc-study-2026-12-06` rather than pilot storage.
+
+Owner-only functions in `Code.gs` support the one-time, explicitly authorized
+pilot cleanup. They are not HTTP routes:
+
+1. Run `pauseFinalCollection()` to stop new submissions. Existing rows remain.
+2. Publish the reviewed collector version through the same deployment and publish
+   the approved frontend/content release. `configureFinalVerification()` permits
+   prelaunch checks against the final release before cleanup.
+3. After those checks, run `pauseFinalCollection()` again. Wait seven minutes for
+   earlier executions to finish. Do not collect participant answers during this window.
+4. Run `backupPilotForFinalCollection()`. It copies both tabs into a new private
+   spreadsheet, verifies every copied value, and archives the collector properties
+   (including private configuration and receipts). Keep this archive private.
+5. Verify the archive's private sharing and row counts. Run
+   `resetForFinalCollection()` only after that check. It refuses changed backups,
+   changed pilot rows/receipts, wrong headers or an unpaused collector. It preserves
+   headers and capacity, clears data cells, removes old filters, resets reservations
+   and opens the pinned participant release. An interrupted reset stays closed and
+   can resume; a completed reset cannot wipe newly collected records on a rerun.
+6. Run `finalCollectionStatus()` and verify headers-only response tabs, row counters
+   at 2, zero reservations, production mode and acceptance enabled. Use read-only
+   checks after cleanup so the participant dataset starts empty.
+
+The archive URL and operational evidence belong in the private handoff, never in
+this public repository. The public health response reports readiness, collection
+mode and the pinned content hash without revealing rows, invitation keys or ledger
+values. The collection deadline remains 9 December at 00:00 UTC (04:00 Dubai).
+
 ## Current status
 
 The Google collector is authorized and deployed; the response workbook was verified

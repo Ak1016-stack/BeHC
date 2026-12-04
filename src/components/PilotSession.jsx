@@ -20,9 +20,9 @@ const FIELDS=[
 ];
 
 export default function PilotSession({data,config}){
- const [session,setSession]=useState(()=>savedSession());
+ const [session,setSession]=useState(()=>savedSession(config));
  const [hash,setHash]=useState(''),[error,setError]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false);
- const [survey,setSurvey]=useState(()=>savedSession()?.surveyDraft||{});
+ const [survey,setSurvey]=useState(()=>savedSession(config)?.surveyDraft||{});
  const logger=useMemo(()=>{
   const key='behc-pilot-events:'+session?.participant_id;let previous=[];
   try{previous=JSON.parse(localStorage.getItem(key)||'[]');}catch{}
@@ -33,13 +33,13 @@ export default function PilotSession({data,config}){
  const set=data.sets.find(s=>s.set_id===trial?.set_id);
  const slides=useMemo(()=>set&&trial?buildSlides(set,trial.condition,trial.order):[],[set,trial]);
  logger.setContext({set_id:trial?.set_id,condition:trial?.condition,order:trial?.order,position:session?.index+1});
- const update=next=>{persist(next);setSession(next);};
+ const update=next=>{persist(next,config);setSession(next);};
  function start(){
   try{
    if(config.closes_at&&Date.now()>=Date.parse(config.closes_at))throw new Error('This study release is closed. Please contact the person who shared the link.');
    const invite=new URLSearchParams(location.hash.slice(1)).get('study');
    if(!invite)throw new Error('Please open the complete study link shared with you.');
-   const next=newSession(data,hash,invite);setSession(next);setError('');
+   const next=newSession(data,hash,invite,config);setSession(next);setError('');
   }catch(e){setError(e.message||'This browser cannot save your progress.');}
  }
  async function save(patch){
@@ -48,7 +48,7 @@ export default function PilotSession({data,config}){
   try{
    // A retry always sends the exact same submission, including its UUID and events.
    const pending=session.pending||envelope(session,config,patch);
-   const snapshot={...session,pending,answerDraft:pending.kind==='answer'?pending.answer:session.answerDraft};persist(snapshot);setSession(snapshot);
+   const snapshot={...session,pending,answerDraft:pending.kind==='answer'?pending.answer:session.answerDraft};persist(snapshot,config);setSession(snapshot);
    await send(config.endpoint,pending);
    if(pending.kind==='survey')update({...snapshot,pending:null,complete:true,surveyDraft:{}});
    else update({...snapshot,pending:null,index:session.index+1,phase:'carousel',answerDraft:null});
