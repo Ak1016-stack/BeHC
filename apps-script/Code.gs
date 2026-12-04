@@ -179,6 +179,14 @@ function cell_(v){return typeof v==='string'&&/^[\s]*[=+@-]/.test(v)?"'"+v:v;}
 function digest_(v){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,v,Utilities.Charset.UTF_8).map(function(b){return ('0'+(b&255).toString(16)).slice(-2);}).join('');}
 function output_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
 
+// Owner-only maintenance entry point; not reachable through doGet/doPost.
+function pauseFinalCollection(){
+ var props=PropertiesService.getScriptProperties();
+ if(props.getProperty('FINAL_COLLECTION_READY'))throw new Error('Final collection is already prepared. Existing responses were preserved.');
+ props.setProperties({ACCEPTING:'false',FINAL_PAUSED_AT:new Date().toISOString()});
+ console.log('Collection paused. Response rows and reservations are unchanged.');
+}
+
 // Run once as the owner BEFORE publishing v4. Existing v3 writers still write
 // their original first 25 columns; no response values or receipt keys are moved.
 function prepareViewingMetrics(){
