@@ -1,8 +1,8 @@
 {
-  "version": "behc-team-test-0cac6b71f096",
-  "generated_at": "2026-12-04T18:24:30.394Z",
+  "version": "behc-approved-0cac6b71f096",
+  "generated_at": "2026-12-04T20:56:16.993Z",
   "production": true,
-  "team_test": true,
+  "team_test": false,
   "sets": [
     {
       "set_id": "CNAI27",
