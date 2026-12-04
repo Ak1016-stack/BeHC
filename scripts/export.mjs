@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {compileContent,parseCSV,contentDigest,portableImagePath} from './content-lib.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),publicRoot=path.join(root,'public');
+const teamTest=process.argv.includes('--team-test')||process.env.TEAM_TEST==='true';
 const approved=process.argv.includes('--approved'),production=approved||process.argv.includes('--production');
 const output=path.join(publicRoot,'data/stories-v1.json');
 async function load(src){
@@ -35,7 +36,7 @@ async function image(url){
 }
 try{
  const [sets,slides]=await Promise.all([load(process.env.SETS_CSV||'templates/Sets.csv'),load(process.env.SLIDES_CSV||'templates/Slides.csv')]);
- const {data,warnings}=await compileContent(sets,slides,{approved,production,image});
+ const {data,warnings}=await compileContent(sets,slides,{approved,production,teamTest,image});
  for(const warning of warnings)console.warn('warning '+warning);
  // Validation completes before replacing the live snapshot. Always preserve the old release.
  try{await archive(JSON.parse(await readFile(output,'utf8')));}catch(e){if(e.code!=='ENOENT')throw e;}

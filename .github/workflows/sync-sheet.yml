@@ -3,6 +3,11 @@ name: Sync from Sheet
 # Fork-only: prepare a reviewed release; never publish spreadsheet drafts directly.
 on:
   workflow_dispatch:
+    inputs:
+      team_test:
+        description: 'Team test release (allows missing source links, labels test responses)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,6 +36,7 @@ jobs:
       - run: npm ci
       - name: Export explicitly approved events
         env:
+          TEAM_TEST: ${{ inputs.team_test }}
           SETS_CSV: https://docs.google.com/spreadsheets/d/${{ env.SHEET_ID }}/gviz/tq?tqx=out:csv&headers=1&sheet=Sets
           SLIDES_CSV: https://docs.google.com/spreadsheets/d/${{ env.SHEET_ID }}/gviz/tq?tqx=out:csv&headers=1&sheet=Slides
         run: npm run export:approved

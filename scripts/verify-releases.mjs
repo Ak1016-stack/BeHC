@@ -11,7 +11,7 @@ for(const file of files){
  if(!/^[a-f0-9]{64}\.json$/.test(file))throw Error('Invalid release filename: '+file);
  const data=JSON.parse(await readFile(path.join(root,'data/releases',file),'utf8'));
  if(contentDigest(data)+'.json'!==file)throw Error('Archived release was changed: '+file);
- if(!data.production||!data.sets.length||data.sets.length>8)throw Error('Release is incompatible with the pilot collector: '+file);
+ if(!data.production||!data.sets.length||data.sets.length>24)throw Error('Release is incompatible with the pilot collector: '+file);
  for(const set of data.sets)for(const slide of set.slides){
   const url=slide.image_url;if(!url||/^https?:\/\//.test(url))continue;
   const [clean,query]=url.split('?'),local=path.resolve(root,clean.replace(/^\//,''));

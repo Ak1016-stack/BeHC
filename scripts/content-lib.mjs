@@ -29,7 +29,7 @@ export function parseCSV(text){
  if(!headers)throw Error('The content tab is empty.');
  return body.map(r=>Object.fromEntries(headers.map((h,i)=>[h.trim(),(r[i]??'').trim()])));
 }
-export async function compileContent(setRows,slideRows,{approved=false,production=false,image=async x=>x}={}){
+export async function compileContent(setRows,slideRows,{approved=false,production=false,teamTest=false,image=async x=>x}={}){
  const errors=[],warnings=[],sets=new Map(),seenSets=new Set(),seenSlides=new Set();
  if(approved&&!setRows.some(s=>Object.hasOwn(s,'pilot_approved')))throw Error('Sets needs a pilot_approved column. Only explicit TRUE values are published.');
  const enabled=r=>approved?bool(r.pilot_approved):r.active===''||r.active===undefined||bool(r.active);
@@ -43,7 +43,7 @@ export async function compileContent(setRows,slideRows,{approved=false,productio
   if(!/^[A-Za-z0-9_-]{1,100}$/.test(r.set_id||''))errors.push(`${where}: invalid set_id`);
   sets.set(r.set_id,{...Object.fromEntries(SET_FIELDS.map(k=>[k,r[k]??''])),slides:[]});
  }
- if(approved&&(sets.size<1||sets.size>8))errors.push('Approve 1–8 events. The response collector accepts at most eight per session.');
+ if(approved&&(sets.size<1||sets.size>24))errors.push('Approve 1–24 events. The response collector accepts at most 24 per session.');
  for(const [i,r] of slideRows.entries()){
   if(!sets.has(r.set_id))continue; // Incomplete, unapproved team drafts do not block publication.
   const where=`Slides row ${i+2} (${r.slide_id||'missing ID'})`;
@@ -58,7 +58,7 @@ export async function compileContent(setRows,slideRows,{approved=false,productio
   if(slide.is_market&&!slide.image_url)errors.push(`${where}: market slide needs image_url`);
   if(!slide.is_market&&!slide.body_text&&!slide.image_url)errors.push(`${where}: news slide needs body_text or image_url`);
   if(!slide.is_synthetic&&!/^https?:\/\//.test(slide.source_url)){
-   (approved?errors:warnings).push(`${where}: real content needs a source_url`);
+   (approved&&!teamTest?errors:warnings).push(`${where}: real content needs a source_url`);
   }
   if(production&&slide.is_synthetic)errors.push(`${where}: sample content cannot be published`);
   try{slide.image_url=await image(slide.image_url);}catch(e){errors.push(`${where}: ${e.message}`);}
@@ -75,6 +75,6 @@ export async function compileContent(setRows,slideRows,{approved=false,productio
  }
  if(errors.length)throw Error(errors.join('\n'));
  const list=[...sets.values()];
- const version=approved?'behc-approved-'+createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0,12):process.env.DATA_VERSION||'v1';
- return {data:{version,generated_at:new Date().toISOString(),production,sets:list},warnings};
+ const version=approved?(teamTest?'behc-team-test-':'behc-approved-')+createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0,12):process.env.DATA_VERSION||'v1';
+ return {data:{version,generated_at:new Date().toISOString(),production,team_test:teamTest,sets:list},warnings};
 }

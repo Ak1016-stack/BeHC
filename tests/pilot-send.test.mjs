@@ -24,3 +24,10 @@ test('mismatched acknowledgement never advances the session',async()=>{
 test('retry exhaustion preserves a clear unconfirmed-save message',async()=>{
  let count=0;await assert.rejects(send(endpoint,payload,{sleep:async()=>{},fetchImpl:async()=>{count++;throw new TypeError('offline');}}),/answer is kept on this device/);assert.equal(count,5);
 });
+
+test('test-run links isolate fresh group tests without clearing the original session',async()=>{
+ const {sessionKey}=await import('../src/pilot.js');
+ assert.equal(sessionKey(''),'behc-pilot-v1');
+ assert.equal(sessionKey('?test_run=group-20261204'),'behc-pilot-v1:test:group-20261204');
+ assert.equal(sessionKey('?test_run=bad%20value'),'behc-pilot-v1');
+});

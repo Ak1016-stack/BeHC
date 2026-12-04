@@ -27,7 +27,7 @@ code or response configuration upstream.
 2. In `Sets`, set **`pilot_approved=TRUE`** for the events approved for this fork.
    Blank/FALSE means draft. This flag is independent of `active`, which continues
    to control Armaan’s existing export. Our four market images use public immutable
-   URLs that both apps can display, without copying collecting code upstream. Approve 1–8 events total;
+   URLs that both apps can display, without copying collecting code upstream. Approve 1–24 events total;
    each participant sees all approved events in randomized conditions/order.
 3. Add referenced images to this fork’s `public/images/` before syncing. To share
    an image with Armaan’s app, use its published `https://ak1016-stack.github.io/BeHC/images/releases/<sha256>.<extension>`
@@ -49,7 +49,7 @@ Locally, `npm run export:approved` reads `templates/*.csv`. Set `SETS_CSV` and
 `SLIDES_CSV` to the shared CSV URLs to use live authoring data. The output is a
 versioned snapshot, not a runtime spreadsheet connection. `true_outcome` is never
 published. Run `npm test`, `npm run validate:releases` and `npm run build` before
-publishing. A missing approval column, missing approved image or more than eight
+publishing. A missing approval column, missing approved image or more than 24
 approved events stops the export without replacing the live snapshot.
 
 The current pilot cutoff remains **9 December 2026, 00:00 UTC**. Extending
@@ -92,3 +92,11 @@ npm run dev
 - No money, prizes, betting or links to trading are part of the study.
 - Market screenshots and news quotes are shown for non-commercial research, with sources.
 - Participant responses are never committed to this repository.
+
+
+For a group test, the Sync from Sheet workflow has a `team_test` option. This
+permits missing source links but labels the snapshot `behc-team-test-*`; normal
+publishing continues to require sources. Filter test content versions out of the
+main analysis. A link with `?test_run=<new-run-id>` starts a separate local test
+session without erasing any earlier session or answers. Reopening that same run
+retains its progress. The collector supports up to 24 events per assignment.

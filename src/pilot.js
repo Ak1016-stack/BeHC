@@ -1,14 +1,18 @@
 import {assign,buildSlides} from './data.js';
 
 const KEY='behc-pilot-v1';
+export function sessionKey(search=globalThis.location?.search||''){
+ const run=new URLSearchParams(search).get('test_run');
+ return run&&/^[A-Za-z0-9_-]{1,60}$/.test(run)?KEY+':test:'+run:KEY;
+}
 export async function contentHash(data){
  const bytes=new TextEncoder().encode(JSON.stringify({version:data.version,sets:data.sets}));
  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 export function savedSession(){
- try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch{return null;}
+ try{return JSON.parse(localStorage.getItem(sessionKey())||'null');}catch{return null;}
 }
-export function persist(session){localStorage.setItem(KEY,JSON.stringify(session));return session;}
+export function persist(session){localStorage.setItem(sessionKey(),JSON.stringify(session));return session;}
 export function newSession(data,hash,invite){
  const seed=crypto.getRandomValues(new Uint32Array(1))[0];
  const plan=assign(data.sets,seed).map(t=>({...t,slide_ids:buildSlides(data.sets.find(s=>s.set_id===t.set_id),t.condition,t.order).map(s=>s.slide_id)}));
