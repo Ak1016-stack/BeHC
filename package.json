@@ -7,7 +7,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "export": "node scripts/export.mjs",
-    "export:production": "node scripts/export.mjs --production"
+    "export:production": "node scripts/export.mjs --production",
+    "export:approved": "node scripts/export.mjs --approved",
+    "validate:releases": "node scripts/verify-releases.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.1.0",

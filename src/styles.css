@@ -243,13 +243,16 @@ h2 { font-size: 20px; font-weight: 800; margin: 0; }
 .intro-text { font-size: 17px; line-height: 1.45; color: var(--text-soft); margin: 0; }
 .intro-swipe { color: var(--muted); font-size: 13px; font-weight: 600; margin-top: 6px; }
 
-.post-surface { background: #fff; padding: 46px 20px 18px; justify-content: flex-start; overflow: hidden; }
+.post-surface { background: #fff; padding: 46px 20px 18px; justify-content: flex-start; overflow-y: auto; }
 /* The tweet fills the slide height; its still frame shrinks to the space the text leaves. */
 .post-surface .post-card { margin: auto 0; display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
 .post-surface .post-head,
 .post-surface .post-text,
 .post-surface .source { flex: none; }
-.post-surface .post-media { flex: 0 1 auto; min-height: 72px; height: auto; }
+.post-surface .post-media { flex: 0 1 auto; min-height: 150px; height: auto; object-fit: contain; background: #f7f9f9; }
+/* Long posts: smaller text, and the slide scrolls if it still doesn't fit. */
+.post-text.long { font-size: 15px; line-height: 1.38; }
+.post-text.xlong { font-size: 13.5px; line-height: 1.36; }
 .post-card {
   background: #fff;
   padding: 0;

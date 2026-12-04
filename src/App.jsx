@@ -4,10 +4,14 @@ import { AnswerScreen } from './components/Screens.jsx';
 import { createLogger } from './events.js';
 import { CONDITIONS, ORDERS, assign, buildSlides, loadStories, mainMarket } from './data.js';
 import PilotSession from './components/PilotSession.jsx';
+import {savedSession} from './pilot.js';
+import {resolveRelease} from './releases.js';
+import {asset} from './data.js';
 
 const params = new URLSearchParams(window.location.search);
 
 function link(query) {
+  if(params.get('draft'))query={...query,researcher:'preview',draft:params.get('draft')};
   return `${window.location.pathname}?${new URLSearchParams(query).toString()}`;
 }
 
@@ -17,7 +21,24 @@ export default function App() {
   const [pilot, setPilot] = useState(null);
 
   useEffect(() => {
-    loadStories().then(setData).catch((e) => setError(e.message));
+    async function load(){
+      const draft=params.get('draft');
+      if(draft){
+        if(!/^[a-f0-9]{40}$/.test(draft))throw Error('Invalid content preview link.');
+        const base=`https://raw.githubusercontent.com/Ak1016-stack/BeHC/${draft}/public/`;
+        const response=await fetch(base+'data/stories-v1.json');
+        if(!response.ok)throw Error('This content preview is unavailable.');
+        const candidate=await response.json();
+        return {...candidate,sets:candidate.sets.map(set=>({...set,slides:set.slides.map(slide=>({...slide,image_url:slide.image_url?new URL(slide.image_url,base).href:''}))}))};
+      }
+      const latest=await loadStories();
+      const preview=params.get('preview')||params.get('session')==='preview'||params.get('researcher')==='preview';
+      return preview?latest:resolveRelease(latest,savedSession(),async path=>{
+        const response=await fetch(asset(path),{cache:'no-store'});
+        if(!response.ok)throw Error('Unavailable study release');return response.json();
+      });
+    }
+    load().then(setData).catch((e) => setError(e.message));
     fetch(import.meta.env.BASE_URL+'pilot-config.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(setPilot).catch(()=>setPilot({}));
   }, []);
 
@@ -26,7 +47,7 @@ export default function App() {
 
   if (params.get('preview')) return <Preview data={data} />;
   if (params.get('session') === 'preview') return <SampleSession data={data} />;
-  if (pilot.endpoint && params.get('researcher') !== 'preview') return <Shell><PilotSession data={data} config={pilot}/></Shell>;
+  if (pilot.endpoint && !params.get('draft') && params.get('researcher') !== 'preview') return <Shell><PilotSession data={data} config={pilot}/></Shell>;
   return <Gallery data={data} />;
 }
 
@@ -43,7 +64,7 @@ function Gallery({ data }) {
         Data version {data.version} · generated {data.generated_at?.slice(0, 16).replace('T', ' ')} ·{' '}
         {data.production ? 'production build' : 'development build (sample content allowed)'}
       </p>
-      <p>Open any set in any condition. Nothing is recorded in preview.</p>
+      <p>{params.get('draft')?'Reviewing a proposed content release. Nothing is recorded.':'Open any set in any condition. Nothing is recorded in preview.'}</p>
       <a className="primary inline" href={link({ session: 'preview', seed: Math.floor(Math.random() * 1e6) })}>
         Try a sample participant session
       </a>

@@ -24,6 +24,8 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm test
+      - run: npm run validate:releases
       # GitHub Pages serves the site at /<repo-name>/; Vercel ignores this file and uses /.
       - run: npm run build
         env:
