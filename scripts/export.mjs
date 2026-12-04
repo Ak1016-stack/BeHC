@@ -3,7 +3,7 @@ import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {compileContent,parseCSV,contentDigest} from './content-lib.mjs';
+import {compileContent,parseCSV,contentDigest,portableImagePath} from './content-lib.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),publicRoot=path.join(root,'public');
 const approved=process.argv.includes('--approved'),production=approved||process.argv.includes('--production');
 const output=path.join(publicRoot,'data/stories-v1.json');
@@ -17,6 +17,7 @@ async function archive(data){
  catch(e){if(e.code!=='ENOENT')throw e;await writeFile(file,JSON.stringify(data,null,2)+'\n');}
 }
 async function image(url){
+ url=portableImagePath(url);
  if(!url)return url;
  if(/^https?:\/\//.test(url)){
   if(approved)throw Error('Save approved images in public/images/ so the release can retain an immutable copy.');
@@ -26,9 +27,10 @@ async function image(url){
  if(!src.startsWith(publicRoot+path.sep))throw Error('Image path must stay inside public/.');
  let bytes;try{bytes=await readFile(src);}catch{throw Error(`image not found: ${clean}`);}
  const digest=createHash('sha256').update(bytes).digest('hex');
+ if(clean.startsWith('images/releases/')&&path.basename(clean).split('.')[0]!==digest)throw Error('Immutable image does not match its filename.');
  if(!approved)return `${clean}?v=${digest.slice(0,8)}`;
  const target=`images/releases/${digest}${path.extname(clean).toLowerCase()}`;
- await mkdir(path.join(publicRoot,'images/releases'),{recursive:true});await copyFile(src,path.join(publicRoot,target));
+ await mkdir(path.join(publicRoot,'images/releases'),{recursive:true});if(src!==path.join(publicRoot,target))await copyFile(src,path.join(publicRoot,target));
  return target;
 }
 try{

@@ -26,10 +26,13 @@ code or response configuration upstream.
 1. Author events in the [shared content Sheet](https://docs.google.com/spreadsheets/d/1seqmtg6GO1451-OnxkHJHwiwEuGk5pUrtP_mkNQQD88/edit), using `Sets` and `Slides`.
 2. In `Sets`, set **`pilot_approved=TRUE`** for the events approved for this fork.
    Blank/FALSE means draft. This flag is independent of `active`, which continues
-   to control Armaan’s existing export. Our four events have `active=FALSE` in the
-   shared sheet so his app does not depend on our images. Approve 1–8 events total;
+   to control Armaan’s existing export. Our four market images use public immutable
+   URLs that both apps can display, without copying collecting code upstream. Approve 1–8 events total;
    each participant sees all approved events in randomized conditions/order.
-3. Add referenced images to this fork’s `public/images/` before syncing.
+3. Add referenced images to this fork’s `public/images/` before syncing. To share
+   an image with Armaan’s app, use its published `https://ak1016-stack.github.io/BeHC/images/releases/<sha256>.<extension>`
+   URL in the Sheet. This fork verifies and resolves its own immutable URLs locally.
+   Other remote images must first be saved locally.
 4. In **this fork’s Actions → Sync from Sheet → Run workflow**, prepare a release.
    The workflow validates only approved events, copies their images to immutable
    paths, tests collection compatibility and creates `content/approved-sheet`.

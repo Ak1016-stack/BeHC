@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
-import {compileContent,parseCSV} from '../scripts/content-lib.mjs';
+import {compileContent,parseCSV,portableImagePath} from '../scripts/content-lib.mjs';
 import {assertContentOnly} from '../scripts/check-content-commit.mjs';
 import {resolveRelease} from '../src/releases.js';
 import {contentHash} from '../src/pilot.js';
@@ -49,4 +49,10 @@ test('publication accepts only content and newly added immutable assets',()=>{
  const hash='a'.repeat(64);
  assert.doesNotThrow(()=>assertContentOnly(['M\tpublic/data/stories-v1.json',`A\tpublic/data/releases/${hash}.json`,`A\tpublic/images/releases/${hash}.svg`]));
  for(const change of ['M\tsrc/pilot.js','M\tpublic/pilot-config.json','D\tpublic/data/stories-v1.json',`M\tpublic/data/releases/${hash}.json`,'A\tpublic/images/mutable.png'])assert.throws(()=>assertContentOnly([change]),/content snapshot/);
+});
+
+test('shared immutable image URLs resolve locally without permitting arbitrary remote images',()=>{
+ const relative='images/releases/'+'a'.repeat(64)+'.svg';
+ assert.equal(portableImagePath('https://ak1016-stack.github.io/BeHC/'+relative),relative);
+ for(const url of ['https://example.org/'+relative,'https://ak1016-stack.github.io/BeHC/images/mutable.svg','https://ak1016-stack.github.io/BeHC/'+relative+'?changed=1'])assert.equal(portableImagePath(url),url);
 });

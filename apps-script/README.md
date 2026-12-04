@@ -118,8 +118,9 @@ dependency for this pilot.
 ## Publishing content from the shared Sheet
 
 This fork uses `pilot_approved=TRUE` in the authoring Sheet's Sets tab. The older
-`active` flag remains independent for Armaan's export. The four pilot events are
-inactive there and approved here, so Armaan's repository does not need pilot assets.
+`active` flag remains independent for Armaan's export. Shared immutable image URLs
+allow both apps to use the four pilot market images without copying code upstream.
+This fork resolves those URLs to verified local immutable files during export.
 
 Run **Sync from Sheet** in Ak1016-stack/BeHC. Review the candidate preview and full
 commit SHA in the run summary, then run **Publish approved content** with that SHA.
