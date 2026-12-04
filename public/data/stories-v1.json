@@ -1,6 +1,6 @@
 {
   "version": "v1",
-  "generated_at": "2026-11-30T19:30:04.846Z",
+  "generated_at": "2026-12-04T11:02:46.961Z",
   "production": true,
   "sets": [
     {
@@ -219,6 +219,121 @@
           "source_url": "https://www.sportsbettingdime.com/news/nfl/all-the-current-super-bowl-59-prediction-markets-at-kalshi/",
           "shown_probability": 54,
           "as_of": "2025-02-03 14:24 EST (reported snapshot)",
+          "is_synthetic": false
+        }
+      ]
+    },
+    {
+      "set_id": "CNAI27",
+      "title": "Chinese AI model at #1 next year",
+      "intro_text": "Companies in the US, China and elsewhere compete to build the most capable AI models, and public leaderboards rank them. The question is whether a model from a Chinese company will be ranked #1 next year (2027).",
+      "question_text": "What is the chance an AI model from a Chinese company is ranked #1 next year?",
+      "target_option": "Chinese AI model ranked #1",
+      "domain": "technology",
+      "slides": [
+        {
+          "slide_id": "CN-n1",
+          "set_id": "CNAI27",
+          "slide_order": 1,
+          "is_market": false,
+          "author_name": "Amjad Masad",
+          "handle": "@amasad",
+          "outlet": "Nov 25",
+          "body_text": "America can build the best frontier models and still lose the global AI race. Which is why Jensen’s return matters far beyond Nvidia.\n\nGovernments around the world want sovereign AI: models they can run on their own soil, on their own infrastructure, under their own control.\n\nIf…",
+          "image_url": "images/cnai-amasad-video.png?v=d0ebbdd2",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": false
+        },
+        {
+          "slide_id": "CN-n2",
+          "set_id": "CNAI27",
+          "slide_order": 2,
+          "is_market": false,
+          "author_name": "MTS",
+          "handle": "@MTSlive",
+          "outlet": "Dec 3, 2026",
+          "body_text": "SITUATION DETECTED: China's DeepSeek said it may no longer make all of its models open source if they hit frontier risk thresholds in cyber-offense, biological risks, harmful manipulation, or loss of human control, per Bloomberg.",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": false
+        },
+        {
+          "slide_id": "CN-n3",
+          "set_id": "CNAI27",
+          "slide_order": 3,
+          "is_market": false,
+          "author_name": "",
+          "handle": "",
+          "outlet": "SoyaCincau · 23 Nov 2026",
+          "body_text": "Alibaba’s new Qwen4-Max AI promises better coding and reasoning at lower cost",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": false
+        },
+        {
+          "slide_id": "CN-n4",
+          "set_id": "CNAI27",
+          "slide_order": 4,
+          "is_market": false,
+          "author_name": "The Register",
+          "handle": "@TheRegister",
+          "outlet": "Dec 4, 2026",
+          "body_text": "They're coming: Chinese open-weight models now about six months behind the leaders - details inside: theregister.com/ai-and-ml/2026…",
+          "image_url": "images/cnai-register-media.png?v=bd219741",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": false
+        },
+        {
+          "slide_id": "CN-n5",
+          "set_id": "CNAI27",
+          "slide_order": 5,
+          "is_market": false,
+          "author_name": "smlay",
+          "handle": "@Smlay_ero",
+          "outlet": "21h",
+          "body_text": "This generation of Chinese models has seen a really significant jump, and several of them could reach frontier level. Today, StepFun said its next-gen flagship, Step 5 Pro, has finished pre-training and is now in the final stretch of post-training. The new model uses a sparse MoE architecture, supports 1M context, and has native multimodal capabilities. It's expected to push the limits of intelligence in high-difficulty areas like scientific research, complex coding, 3D modeling, and CAD design.\n\nAccording to insiders, the leap this generation is almost unbelievable. MiniMax M4 just started closed testing, and the feedback is that a lot of its capabilities are already at frontier level. Now Step 5 Pro is also saying the jump is so big it's hard to believe. Why are Chinese models suddenly making such huge progress? Looks like the open-source camp is about to get a serious boost. Makes me even more excited for DeepSeek's new model.",
+          "image_url": "",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": false
+        },
+        {
+          "slide_id": "CN-n6",
+          "set_id": "CNAI27",
+          "slide_order": 6,
+          "is_market": false,
+          "author_name": "shirish",
+          "handle": "@shiri_shh",
+          "outlet": "Jun 22, 2026",
+          "body_text": "Imagine having the most data and compute on earth and still ranking below open-source chinese models 😭",
+          "image_url": "images/cnai-shiri-chart.png?v=6a46e6c5",
+          "source_url": "",
+          "shown_probability": null,
+          "as_of": "",
+          "is_synthetic": false
+        },
+        {
+          "slide_id": "CN-m1",
+          "set_id": "CNAI27",
+          "slide_order": 7,
+          "is_market": true,
+          "author_name": "",
+          "handle": "",
+          "outlet": "",
+          "body_text": "",
+          "image_url": "images/cnai-market.png?v=9117527d",
+          "source_url": "",
+          "shown_probability": 15.9,
+          "as_of": "2026-12-04",
           "is_synthetic": false
         }
       ]
