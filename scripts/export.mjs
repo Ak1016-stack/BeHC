@@ -17,7 +17,11 @@ async function archive(data){
  catch(e){if(e.code!=='ENOENT')throw e;await writeFile(file,JSON.stringify(data,null,2)+'\n');}
 }
 async function image(url){
- if(!url||/^https?:\/\//.test(url))return url;
+ if(!url)return url;
+ if(/^https?:\/\//.test(url)){
+  if(approved)throw Error('Save approved images in public/images/ so the release can retain an immutable copy.');
+  return url;
+ }
  const clean=url.split('?')[0],src=path.resolve(publicRoot,clean.replace(/^\//,''));
  if(!src.startsWith(publicRoot+path.sep))throw Error('Image path must stay inside public/.');
  let bytes;try{bytes=await readFile(src);}catch{throw Error(`image not found: ${clean}`);}
