@@ -32,7 +32,8 @@ export function parseCSV(text){
 export async function compileContent(setRows,slideRows,{approved=false,production=false,teamTest=false,image=async x=>x}={}){
  const errors=[],warnings=[],sets=new Map(),seenSets=new Set(),seenSlides=new Set();
  if(approved&&!setRows.some(s=>Object.hasOwn(s,'pilot_approved')))throw Error('Sets needs a pilot_approved column. Only explicit TRUE values are published.');
- const enabled=r=>approved?bool(r.pilot_approved):r.active===''||r.active===undefined||bool(r.active);
+ const active=r=>r.active===''||r.active===undefined||bool(r.active);
+ const enabled=r=>active(r)&&(!approved||bool(r.pilot_approved));
  const selectedIds=new Set(setRows.filter(enabled).map(s=>s.set_id));
  for(const [i,r] of setRows.entries()){
   if(!selectedIds.has(r.set_id))continue;

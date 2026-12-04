@@ -1,6 +1,6 @@
 // Loading the frozen data file and turning one set into the slides a participant sees.
 
-export const CONDITIONS = ['full', 'news_only', 'market_only'];
+export const CONDITIONS = ['full', 'news_only'];
 export const ORDERS = ['news_first', 'market_first'];
 
 // Resolve a path inside public/ against the deploy base (works on GitHub Pages and Vercel).
@@ -37,6 +37,7 @@ export function buildSlides(set, condition, order = 'news_first') {
   const intro = { slide_id: `${set.set_id}-intro`, kind: 'intro', body_text: set.intro_text };
   let body;
   if (condition === 'news_only') body = news;
+  // Saved sessions retain their original assignment and must still be renderable.
   else if (condition === 'market_only') body = markets;
   else body = order === 'market_first' ? [...markets, ...news] : [...news, ...markets];
   return [intro, ...body.map((s) => ({ ...s, kind: s.is_market ? 'market' : 'post' }))];

@@ -2,13 +2,19 @@
 
 A non-commercial class research project on how people weigh news against prediction-market odds when both appear in a social-media-style slideshow ("market cards").
 
-Participants swipe through a set of slides (news posts and market screenshots), then estimate the chance of an outcome. Each set is shown in one of three conditions:
+Participants swipe through a set of slides (news posts and market screenshots), then estimate the chance of an outcome. New sessions use two conditions:
 
 | Condition | Shows |
 | --- | --- |
 | `full` | intro + news + market (news first or market first, randomized) |
 | `news_only` | intro + news |
-| `market_only` | intro + market |
+
+Saved sessions from the earlier three-condition pilot keep their original plan,
+including any `market_only` assignments. Their answers and pending retries remain
+compatible with the collector. New assignments and previews offer only the two
+conditions above. Each participant sees every selected event in a shuffled order;
+the two conditions alternate with a randomized starting condition. Six events
+therefore give each participant three news-only and three full events.
 
 Preview pages record nothing. The small-pilot mode saves responses into a separate
 private Google Sheet through Apps Script, without participant accounts. The Google
@@ -25,16 +31,18 @@ code or response configuration upstream.
 
 1. Author events in the [shared content Sheet](https://docs.google.com/spreadsheets/d/1seqmtg6GO1451-OnxkHJHwiwEuGk5pUrtP_mkNQQD88/edit), using `Sets` and `Slides`.
 2. In `Sets`, set **`pilot_approved=TRUE`** for the events approved for this fork.
-   Blank/FALSE means draft. This flag is independent of `active`, which continues
-   to control Armaan’s existing export. Our four market images use public immutable
+   Blank/FALSE means draft. Set **`active=FALSE`** to exclude an approved event;
+   choose the final six by keeping only those six active. Our fork requires both
+   approval and active status; `active` also controls Armaan’s existing export.
+   Our four market images use public immutable
    URLs that both apps can display, without copying collecting code upstream. Approve 1–24 events total;
-   each participant sees all approved events in randomized conditions/order.
+   each participant sees all active, approved events in randomized conditions/order.
 3. Add referenced images to this fork’s `public/images/` before syncing. To share
    an image with Armaan’s app, use its published `https://ak1016-stack.github.io/BeHC/images/releases/<sha256>.<extension>`
    URL in the Sheet. This fork verifies and resolves its own immutable URLs locally.
    Other remote images must first be saved locally.
 4. In **this fork’s Actions → Sync from Sheet → Run workflow**, prepare a release.
-   The workflow validates only approved events, copies their images to immutable
+   The workflow validates only active, approved events, copies their images to immutable
    paths, tests collection compatibility and creates `content/approved-sheet`.
    Its run summary includes the exact commit and a no-save candidate preview.
 5. Review the preview. Publish through **Actions → Publish approved content** with
@@ -77,7 +85,7 @@ One answer screen after each carousel: the estimate (0–100% slider, handle hid
 ## Pages
 
 - `/` — gallery of all sets with links to every condition
-- `?preview=SET_ID&condition=full|news_only|market_only&order=news_first|market_first` — one set in one condition
+- `?preview=SET_ID&condition=full|news_only&order=news_first|market_first` — one set in one condition
 - `?session=preview&seed=N` — a whole participant session with randomized order and conditions, not recorded
 
 ## Local development

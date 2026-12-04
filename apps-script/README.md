@@ -117,8 +117,9 @@ dependency for this pilot.
 
 ## Publishing content from the shared Sheet
 
-This fork uses `pilot_approved=TRUE` in the authoring Sheet's Sets tab. The older
-`active` flag remains independent for Armaan's export. Shared immutable image URLs
+This fork requires `pilot_approved=TRUE` and an active event in the authoring
+Sheet's Sets tab. Set `active=FALSE` to exclude an approved event, then sync and
+publish the selected events. The active flag also controls Armaan's export. Shared immutable image URLs
 allow both apps to use the four pilot market images without copying code upstream.
 This fork resolves those URLs to verified local immutable files during export.
 
@@ -136,6 +137,11 @@ rewrite saved responses. Content/build hashes in response rows identify the rele
 and code seen by each participant. The collector and its private spreadsheet do not
 need redeployment for ordinary approved content changes (maximum 24 events).
 The existing December 9 cutoff still applies until both deadline settings change.
+
+New participant assignments use `news_only` or `full` (news plus Kalshi), balanced
+within each session. The existing `condition` column records which was shown.
+Saved three-condition sessions and pending requests keep their original plan;
+the collector still accepts their legacy `market_only` answers and surveys.
 
 
 For a group test, the Sync from Sheet workflow has a `team_test` option. This

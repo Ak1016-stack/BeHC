@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 import {createHash,randomUUID} from 'node:crypto';
+import {assign,buildSlides} from '../src/data.js';
 
 function collector({legacy=false}={}){
  const tabs=new Map(),properties={SHEET_ID:'private',INVITE_KEY:'test-invitation',ACCEPTING:'true',MAX_ROWS:'10000',...(!legacy?{STORAGE_REVISION:'2',NEXT_Responses:'2',NEXT_Survey:'2',LEDGER_COUNT:'0'}:{})};
@@ -85,7 +86,7 @@ test('migration preserves legacy rows and recognizes their exact retries',()=>{
  c.prepare();assert.equal(c.tabs.get('Responses').rows.length,3);
 });
 
-test('all thirteen team event answers save and unlock the final survey',()=>{
+test('legacy three-condition team sessions still save all thirteen answers and the survey',()=>{
  const c=collector(),base=answer();
  const plan=Array.from({length:13},(_,i)=>({set_id:'TEAM'+i,condition:['full','news_only','market_only'][i%3],order:'news_first',slide_ids:['intro'+i,'slide'+i]}));
  for(let i=0;i<plan.length;i++){
@@ -95,6 +96,22 @@ test('all thirteen team event answers save and unlock the final survey',()=>{
  const survey={...base,kind:'survey',submission_id:randomUUID(),plan,survey_version:'pilot-survey-v1',survey_status:'submitted',survey:{gender:'Prefer not to answer'}};
  assert.equal(c.post(survey).ok,true);assert.equal(c.tabs.get('Responses').rows.length,14);assert.equal(c.tabs.get('Survey').rows.length,2);
  assert.equal(c.post({...base,plan:Array.from({length:25},(_,i)=>({...plan[0],set_id:'TOO'+i}))}).ok,false);
+});
+
+test('six-event two-condition assignments save their exposures and unlock the survey',()=>{
+ const c=collector(),base=answer();
+ const sets=Array.from({length:6},(_,i)=>({set_id:'SELECTED'+i,slides:[{slide_id:'NEWS'+i,slide_order:1,is_market:false},{slide_id:'MARKET'+i,slide_order:2,is_market:true}]}));
+ const plan=assign(sets,42).map(t=>({...t,slide_ids:buildSlides(sets.find(s=>s.set_id===t.set_id),t.condition,t.order).map(s=>s.slide_id)}));
+ for(let i=0;i<plan.length;i++){
+  const trial=plan[i],payload={...base,submission_id:randomUUID(),plan,set_id:trial.set_id,position:i+1,condition:trial.condition,order:trial.order,seen_slide_ids:trial.slide_ids};
+  assert.equal(c.post(payload).ok,true);
+  const row=c.tabs.get('Responses').rows[i+1];
+  assert.equal(row[8],trial.condition);assert.deepEqual(JSON.parse(row[11]),trial.slide_ids);
+  assert.equal(trial.slide_ids.some(id=>id.startsWith('MARKET')),trial.condition==='full');
+ }
+ assert.equal(plan.filter(t=>t.condition==='news_only').length,3);
+ const survey={...base,kind:'survey',submission_id:randomUUID(),plan,survey_version:'pilot-survey-v1',survey_status:'declined',survey:{}};
+ assert.equal(c.post(survey).ok,true);assert.equal(c.tabs.get('Responses').rows.length,7);assert.equal(c.tabs.get('Survey').rows.length,2);
 });
 
 test('new timing summaries are persisted with numeric totals and rejected if inconsistent',()=>{
