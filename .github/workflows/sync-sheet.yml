@@ -1,66 +1,73 @@
 name: Sync from Sheet
 
-# Run by hand from the Actions tab: downloads the Sets and Slides tabs from the content Sheet,
-# validates every row, commits the new data file if it changed, then redeploys the site.
-# If validation fails, nothing is committed; the run log lists every problem.
-
+# Fork-only: prepare a reviewed release; never publish spreadsheet drafts directly.
 on:
   workflow_dispatch:
-    inputs:
-      production:
-        description: 'Live-study build (refuses sample/is_synthetic rows)'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
-  actions: write
+  pull-requests: write
+
+concurrency:
+  group: approved-sheet-sync
+  cancel-in-progress: false
 
 env:
-  # The content Sheet must be viewable by anyone with the link (or published to the web).
   SHEET_ID: 1seqmtg6GO1451-OnxkHJHwiwEuGk5pUrtP_mkNQQD88
 
 jobs:
-  sync:
+  prepare:
+    if: github.repository == 'Ak1016-stack/BeHC'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
-
-      - name: Download, validate and export
+      - name: Export explicitly approved events
         env:
           SETS_CSV: https://docs.google.com/spreadsheets/d/${{ env.SHEET_ID }}/gviz/tq?tqx=out:csv&headers=1&sheet=Sets
           SLIDES_CSV: https://docs.google.com/spreadsheets/d/${{ env.SHEET_ID }}/gviz/tq?tqx=out:csv&headers=1&sheet=Slides
+        run: npm run export:approved
+      - run: npm test
+      - run: npm run validate:releases
+      - run: npm run build
+        env:
+          BASE_PATH: /BeHC/
+      - name: Prepare content branch
+        id: content
         run: |
-          if [ "${{ inputs.production }}" = "true" ]; then
-            npm run export:production
-          else
-            npm run export
-          fi
-
-      - name: Commit the data file if it changed
-        id: commit
-        run: |
-          # generated_at changes on every run, so compare the content without it
-          if git diff --quiet -I'"generated_at"' -- public/data/stories-v1.json; then
-            echo "No content changes."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+          git add public/data public/images/releases
+          if git diff --cached --quiet -I'"generated_at"'; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'No changes to approved content.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/stories-v1.json
-          git commit -m "Sync content from Sheet${{ inputs.production && ' (production)' || '' }}"
-          git push
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-
-      # Pushes made with the workflow token don't trigger other workflows, so start the deploy directly.
-      - name: Redeploy the site
-        if: steps.commit.outputs.changed == 'true'
+          git switch -C content/approved-sheet
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Prepare approved study content from shared Sheet'
+          git push --force-with-lease origin HEAD:refs/heads/content/approved-sheet
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - name: Open or update the content review
+        if: steps.content.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploy.yml --ref main
+          CONTENT_COMMIT: ${{ steps.content.outputs.sha }}
+        run: |
+          node scripts/content-summary.mjs /tmp/content-review.md
+          cat /tmp/content-review.md >> "$GITHUB_STEP_SUMMARY"
+          echo "To publish after review: Actions → Publish approved content → Run workflow. Enter content commit $CONTENT_COMMIT." >> "$GITHUB_STEP_SUMMARY"
+          pr=$(gh pr list --head content/approved-sheet --base main --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title 'Publish approved study content' --body-file /tmp/content-review.md
+          elif ! gh pr create --base main --head content/approved-sheet --title 'Publish approved study content' --body-file /tmp/content-review.md; then
+            echo 'Repository policy prevented automatic PR creation. Open this comparison to create the review:' >> "$GITHUB_STEP_SUMMARY"
+            echo "https://github.com/$GITHUB_REPOSITORY/compare/main...content/approved-sheet?expand=1" >> "$GITHUB_STEP_SUMMARY"
+          fi

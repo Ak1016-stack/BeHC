@@ -19,21 +19,43 @@ See [the pilot setup and limits](apps-script/README.md).
 
 ## How it fits together
 
-1. **Author** content in the Google Sheet (tabs `Sets` and `Slides`, same columns as `templates/*.csv`). Final images go in `public/images/`; `image_url` is the path inside `public/`, e.g. `images/mi-sen-market.png`.
-2. **Export** the Sheet to the frozen data file the site reads:
-   ```
-   npm run export                                   # from templates/*.csv
-   SETS_CSV=<url> SLIDES_CSV=<url> npm run export   # from the Sheet's "Publish to web" CSV links
-   npm run export:production                        # refuses to run if any is_synthetic row remains
-   ```
-   This validates every row and writes `public/data/stories-v1.json`. `true_outcome` is removed.
-   Or, with no setup: in GitHub, open **Actions → Sync from Sheet → Run workflow**. It downloads the [content Sheet](https://docs.google.com/spreadsheets/d/1seqmtg6GO1451-OnxkHJHwiwEuGk5pUrtP_mkNQQD88/edit), validates it, commits the data file if anything changed and redeploys the site. Tick "production" for the live study. The Sheet must stay viewable by anyone with the link.
-3. **Commit** the data file. Each commit is a versioned snapshot of exactly what participants saw.
-4. **Deploy**: pushing to `main` builds and publishes to GitHub Pages (`.github/workflows/deploy.yml`). The same repo deploys on Vercel with no changes; Vercel ignores the workflow and serves at `/`.
+This fork hosts the collecting pilot. Armaan’s repository remains the independent
+preview baseline. Pull useful changes from Armaan into this fork; do not push pilot
+code or response configuration upstream.
+
+1. Author events in the [shared content Sheet](https://docs.google.com/spreadsheets/d/1seqmtg6GO1451-OnxkHJHwiwEuGk5pUrtP_mkNQQD88/edit), using `Sets` and `Slides`.
+2. In `Sets`, set **`pilot_approved=TRUE`** for the events approved for this fork.
+   Blank/FALSE means draft. This flag is independent of `active`, which continues
+   to control Armaan’s existing export. Our four events have `active=FALSE` in the
+   shared sheet so his app does not depend on our images. Approve 1–8 events total;
+   each participant sees all approved events in randomized conditions/order.
+3. Add referenced images to this fork’s `public/images/` before syncing.
+4. In **this fork’s Actions → Sync from Sheet → Run workflow**, prepare a release.
+   The workflow validates only approved events, copies their images to immutable
+   paths, tests collection compatibility and creates `content/approved-sheet`.
+   Its run summary includes the exact commit and a no-save candidate preview.
+5. Review the preview. Publish through **Actions → Publish approved content** with
+   that full reviewed commit SHA, or merge the content PR when GitHub permits the
+   workflow to create one. Publication refuses stale candidates or code changes.
+   No repository permission expansion or personal token is required.
+6. New participants receive the published release. Existing participants resume
+   their archived release with the same pending answers, assignment and content
+   hash. Older snapshots and referenced images must remain in the repository.
+
+Locally, `npm run export:approved` reads `templates/*.csv`. Set `SETS_CSV` and
+`SLIDES_CSV` to the shared CSV URLs to use live authoring data. The output is a
+versioned snapshot, not a runtime spreadsheet connection. `true_outcome` is never
+published. Run `npm test`, `npm run validate:releases` and `npm run build` before
+publishing. A missing approval column, missing approved image or more than eight
+approved events stops the export without replacing the live snapshot.
+
+The current pilot cutoff remains **9 December 2026, 00:00 UTC**. Extending
+recruitment requires updating both `public/pilot-config.json` and the collector’s
+`CLOSES_AT` Script Property. Changing approved events does not extend recruitment.
 
 ## Schema
 
-**Sets** (one row per set): `set_id`, `title`, `intro_text`, `question_text`, `target_option`, `domain`, `true_outcome` (analysis only, never published), `active`
+**Sets** (one row per set): `set_id`, `title`, `intro_text`, `question_text`, `target_option`, `domain`, `true_outcome` (analysis only, never published), `active`, `pilot_approved` (this fork only)
 
 **Slides** (one row per slide): `slide_id`, `set_id`, `slide_order`, `is_market`, `author_name`, `handle`, `outlet`, `body_text`, `image_url`, `source_url`, `shown_probability`, `as_of`, `is_synthetic`
 

@@ -114,3 +114,24 @@ After activation, the plain participant URL shows consent instead of the gallery
 `npm test` runs collector unit tests. `npm run build` checks the app build.
 The broader database/authentication proposal remains a later upgrade, not a
 dependency for this pilot.
+
+## Publishing content from the shared Sheet
+
+This fork uses `pilot_approved=TRUE` in the authoring Sheet's Sets tab. The older
+`active` flag remains independent for Armaan's export. The four pilot events are
+inactive there and approved here, so Armaan's repository does not need pilot assets.
+
+Run **Sync from Sheet** in Ak1016-stack/BeHC. Review the candidate preview and full
+commit SHA in the run summary, then run **Publish approved content** with that SHA.
+The publish workflow accepts only the latest content-only candidate, reruns checks,
+and deploys this fork. Draft edits never publish automatically. If automatic PR
+creation is disabled in GitHub, the workflow-based publish path still works without
+changing repository security settings or adding a token.
+
+The app loads a saved participant's original `data/releases/<content-sha>.json`.
+Archived snapshots and their images are immutable and checked before deployments.
+A content update does not reset participation, change pending submission IDs or
+rewrite saved responses. Content/build hashes in response rows identify the release
+and code seen by each participant. The collector and its private spreadsheet do not
+need redeployment for ordinary approved content changes (maximum eight events).
+The existing December 9 cutoff still applies until both deadline settings change.

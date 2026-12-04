@@ -1,0 +1,63 @@
+name: Publish approved content
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_commit:
+        description: 'Full 40-character content commit SHA from the Sync from Sheet preview you reviewed'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: approved-sheet-sync
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Ak1016-stack/BeHC'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Apply only the exact reviewed content commit
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_commit }}
+        run: |
+          if ! [[ "$REVIEWED_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+            echo 'Use the full content commit SHA from the sync summary.' >&2
+            exit 1
+          fi
+          candidate=$(git rev-parse origin/content/approved-sheet)
+          if [ "$REVIEWED_SHA" != "$candidate" ]; then
+            echo 'A newer candidate exists. Review its preview before publishing.' >&2
+            exit 1
+          fi
+          export REVIEWED_SHA
+          node scripts/check-content-commit.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git cherry-pick --no-commit "$REVIEWED_SHA"
+      - run: npm ci
+      - run: npm test
+      - run: npm run validate:releases
+      - run: npm run build
+        env:
+          BASE_PATH: /BeHC/
+      - name: Publish and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git commit -m 'Publish reviewed study content'
+          git push origin HEAD:main
+          gh workflow run deploy.yml --ref main
+          echo 'Published the reviewed content. Existing participants retain their original release.' >> "$GITHUB_STEP_SUMMARY"
