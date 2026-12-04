@@ -5,7 +5,7 @@ function initials(name = '') {
   return name
     .replace(/^@/, '')
     .split(/[\s_.]+/)
-    .filter(Boolean)
+    .filter((w) => /^[\p{L}\p{N}]/u.test(w))
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('');
@@ -34,6 +34,9 @@ export function IntroCard({ slide, title }) {
 //   text only        -> a plain text card
 export function PostCard({ slide }) {
   const hasAuthor = slide.author_name || slide.handle;
+  const textLength = (slide.body_text || '').length;
+  const longAt = slide.image_url ? 180 : 320; // posts with media get less room for text
+  const sizeClass = textLength > 600 ? ' xlong' : textLength > longAt ? ' long' : '';
   const isQuote = /^["“]/.test(slide.body_text || '');
   if (!hasAuthor && slide.outlet && !isQuote) {
     return (
@@ -75,7 +78,7 @@ export function PostCard({ slide }) {
             </div>
           </header>
         )}
-        {slide.body_text && <p className="post-text">{slide.body_text}</p>}
+        {slide.body_text && <p className={'post-text' + sizeClass}>{slide.body_text}</p>}
         {slide.image_url && <img className="post-media" src={asset(slide.image_url)} alt="" loading="lazy" />}
         <SourceLink slide={slide} />
       </div>
