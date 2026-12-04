@@ -5,7 +5,7 @@ function initials(name = '') {
   return name
     .replace(/^@/, '')
     .split(/[\s_.]+/)
-    .filter(Boolean)
+    .filter((w) => /^[\p{L}\p{N}]/u.test(w))
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('');
