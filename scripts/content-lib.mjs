@@ -3,6 +3,12 @@ export const SET_FIELDS=['set_id','title','intro_text','question_text','target_o
 export const SLIDE_FIELDS=['slide_id','set_id','slide_order','is_market','author_name','handle','outlet','body_text','image_url','source_url','shown_probability','as_of','is_synthetic'];
 export const bool=v=>/^(true|yes|1)$/i.test(String(v??'').trim());
 export const contentDigest=data=>createHash('sha256').update(JSON.stringify({version:data.version,sets:data.sets})).digest('hex');
+// Shared Sheet URLs can serve the same immutable asset in Armaan's app. This
+// fork resolves only its own content-addressed URLs back to verified local files.
+export function portableImagePath(url){
+ const match=String(url).match(/^https:\/\/ak1016-stack\.github\.io\/BeHC\/(images\/releases\/[a-f0-9]{64}\.[a-z0-9]+)$/);
+ return match?match[1]:url;
+}
 export function parseCSV(text){
  const rows=[];let row=[],field='',quoted=false;
  text=text.replace(/^\uFEFF/,'');
