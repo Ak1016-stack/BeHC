@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {createSlideTimer} from '../slide-timer.js';
 import { IntroCard, MarketCard, PostCard } from './Cards.jsx';
 
 const Icon = {
@@ -31,7 +32,7 @@ export default function Carousel({ slides, title, logger, onFinish, finishLabel 
   const track = useRef(null);
   const [index, setIndex] = useState(0);
   const [seen, setSeen] = useState(()=>new Set([0]));
-  const enteredAt = useRef(performance.now());
+  const timing = useRef(null);
   const current = useRef(0);
 
   const meta = (i) => ({ slide_id: slides[i]?.slide_id, slide_index: i, slide_kind: slides[i]?.kind });
@@ -40,19 +41,21 @@ export default function Carousel({ slides, title, logger, onFinish, finishLabel 
     setIndex(0);
     setSeen(new Set([0]));
     current.current = 0;
-    enteredAt.current = performance.now();
     if (track.current) track.current.scrollTo({ left: 0 });
-    logger?.log('slide_enter', meta(0));
+    const timer=createSlideTimer({slides,logger:logger?.scope?.()||logger});timing.current=timer;
+    const visible=()=>document.visibilityState==='visible'&&document.hasFocus();
+    const sync=()=>timer.setActive(visible(),'visibility_or_focus');
+    const hide=()=>timer.setActive(false,'pagehide');
+    timer.start(visible());
+    document.addEventListener('visibilitychange',sync);window.addEventListener('focus',sync);window.addEventListener('blur',sync);window.addEventListener('pagehide',hide);window.addEventListener('pageshow',sync);
+    const interval=setInterval(()=>timer.checkpoint(),5000);
+    return ()=>{clearInterval(interval);document.removeEventListener('visibilitychange',sync);window.removeEventListener('focus',sync);window.removeEventListener('blur',sync);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',sync);timer.dispose();};
   }, [slides]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function moveTo(i) {
     const prev = current.current;
     if (i === prev) return;
-    const now = performance.now();
-    logger?.log('slide_leave', { ...meta(prev), dwell_ms: Math.round(now - enteredAt.current) });
-    if (i < prev) logger?.log('swipe_back', { from_index: prev, to_index: i });
-    logger?.log('slide_enter', meta(i));
-    enteredAt.current = now;
+    timing.current?.moveTo(i);
     current.current = i;
     setIndex(i);
     setSeen(s=>new Set([...s,i]));
@@ -71,8 +74,7 @@ export default function Carousel({ slides, title, logger, onFinish, finishLabel 
   }
 
   function finish() {
-    logger?.log('slide_leave', { ...meta(index), dwell_ms: Math.round(performance.now() - enteredAt.current) });
-    logger?.log('carousel_finished', { last_slide_id: slides[index]?.slide_id, last_slide_kind: slides[index]?.kind });
+    timing.current?.finish();
     onFinish();
   }
 

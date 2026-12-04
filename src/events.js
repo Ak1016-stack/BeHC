@@ -8,22 +8,19 @@ export function createLogger({initialEvents=[],onEvent}={}) {
   const events = [...initialEvents];
   let context = {};
 
-  return {
-    setContext(c) {
-      context = { ...c };
-    },
-    log(type, details = {}) {
-      events.push({
-        type,
-        t: Math.round(performance.now() - start),
-        at: new Date().toISOString(),
-        ...context,
-        ...details,
-      });
+  function entry(type,details){return {type,t:Math.round(performance.now()-start),at:new Date().toISOString(),...context,...details};}
+  const api={
+    setContext(c){context={...c};},
+    log(type,details={}){events.push(entry(type,details));onEvent?.(events);},
+    upsert(type,details,key){
+      const index=events.findIndex(e=>e.type===type&&e[key]===details[key]);
+      if(index<0)events.push(entry(type,details));else events[index]=entry(type,details);
       onEvent?.(events);
     },
-    events: () => events,
+    scope(){const captured={...context};return {log:(type,details)=>api.log(type,{...captured,...details}),upsert:(type,details,key)=>api.upsert(type,{...captured,...details},key)};},
+    events:()=>events,
   };
+  return api;
 }
 
 // Summarize the slider's movement for one answer: a behavioral proxy for uncertainty.

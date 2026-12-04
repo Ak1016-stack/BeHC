@@ -2,7 +2,11 @@
 // Deploy as Web app: execute as yourself, access Anyone. Keep the Sheet private.
 // INVITE_KEY lives only in Script Properties and in the shared study-link fragment.
 var ANSWER_COLUMNS = ['record_key','submission_id','received_at','participant_id','data_version','content_sha256','client_build','set_id','condition','block_order','position','assigned_slide_ids','seen_slide_ids','probability','familiarity','time_to_first_touch_ms','time_to_submit_ms','slider_changes','slider_path','slider_reversals','events_json','plan_json','consent_version','consented_at','payload_sha256'];
+var TIMING_COLUMNS = ['viewing_timing_version','viewing_timing_method','total_slide_view_ms','news_slide_view_ms','market_slide_view_ms','intro_slide_view_ms','per_slide_view_json','slide_view_visits','viewing_timing_status'];
+ANSWER_COLUMNS=ANSWER_COLUMNS.concat(TIMING_COLUMNS);
 var SURVEY_COLUMNS = ['record_key','submission_id','received_at','participant_id','data_version','content_sha256','client_build','survey_version','survey_status','age_band','gender','nationality','residence_country','education','field','english_comfort','news_frequency','market_experience','numerical_comfort','consent_version','consented_at','payload_sha256'];
+var SURVEY_TIMING_COLUMNS = ['viewing_timing_version','viewing_timing_method','total_slide_view_ms','news_slide_view_ms','market_slide_view_ms','intro_slide_view_ms','timed_event_count','viewing_timing_status'];
+SURVEY_COLUMNS=SURVEY_COLUMNS.concat(SURVEY_TIMING_COLUMNS);
 var SURVEY_OPTIONS = {
  age_band:['18–20','21–24','25–34','35–44','45–54','55+'],
  gender:['Woman','Man','Non-binary','Another description'],
@@ -21,6 +25,7 @@ function setupPilot() {
  var responses=sheet.getSheets()[0];responses.setName('Responses');
  var survey=sheet.insertSheet('Survey');
  [[responses,ANSWER_COLUMNS],[survey,SURVEY_COLUMNS]].forEach(function(pair){
+  if(pair[0].getMaxColumns()<pair[1].length)pair[0].insertColumnsAfter(pair[0].getMaxColumns(),pair[1].length-pair[0].getMaxColumns());
   pair[0].getRange(1,1,1,pair[1].length).setValues([pair[1]]).setFontWeight('bold');pair[0].setFrozenRows(1);
  });
  props.setProperties({SHEET_ID:sheet.getId(),INVITE_KEY:Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,''),ACCEPTING:'true',CLOSES_AT:'2026-12-09T00:00:00Z',MAX_ROWS:'10000'});
@@ -38,14 +43,14 @@ function preparePilotV2(){
   var book=SpreadsheetApp.openById(props.getProperty('SHEET_ID')),updates={},total=0;
   [['Responses',ANSWER_COLUMNS],['Survey',SURVEY_COLUMNS]].forEach(function(pair){
    var tab=book.getSheetByName(pair[0]),rows=tab.getDataRange().getValues();
-   if(JSON.stringify(rows[0])!==JSON.stringify(pair[1]))throw new Error('Unexpected headers; migration stopped.');
+   if(JSON.stringify(rows[0].slice(0,pair[1].length))!==JSON.stringify(pair[1]))throw new Error('Unexpected headers; migration stopped.');
    var seen={};
    rows.slice(1).forEach(function(row,i){
     if(!row[0])return;
     if(seen[row[0]])throw new Error('Duplicate legacy record; migration stopped.');
     seen[row[0]]=true;
-    if(!row[1]||!row[row.length-1])throw new Error('Incomplete legacy record; migration stopped.');
-    updates[receiptKey_(pair[0],row[0])]=JSON.stringify({r:i+2,s:row[1],f:row[row.length-1],t:row[2] instanceof Date?row[2].toISOString():row[2],h:row[5],done:true});
+    if(!row[1]||!row[pair[1].indexOf('payload_sha256')])throw new Error('Incomplete legacy record; migration stopped.');
+    updates[receiptKey_(pair[0],row[0])]=JSON.stringify({r:i+2,s:row[1],f:row[pair[1].indexOf('payload_sha256')],t:row[2] instanceof Date?row[2].toISOString():row[2],h:row[5],done:true});
     total++;
    });
    updates['NEXT_'+pair[0]]=String(rows.length+1);
@@ -62,7 +67,7 @@ function preparePilotV2(){
 }
 
 // Health only: GET never returns spreadsheet content or credentials.
-function doGet(){return output_({ok:true,service:'BeHC pilot collector',schema:'pilot-v3',max_events:24,storage_ready:PropertiesService.getScriptProperties().getProperty('STORAGE_REVISION')==='2'});}
+function doGet(){return output_({ok:true,service:'BeHC pilot collector',schema:'pilot-v4',max_events:24,timing:'viewing-v1',storage_ready:PropertiesService.getScriptProperties().getProperty('STORAGE_REVISION')==='2'});}
 function doPost(e){
  var storage=false;
  try {
@@ -75,9 +80,11 @@ function doPost(e){
   var record=validate_(input),fingerprint=digest_(JSON.stringify(input));
   storage=true;
   if(props.getProperty('STORAGE_REVISION')!=='2')fail_('The collector is being updated. Please retry shortly.','MAINTENANCE',true);
+  var answerRows=[];
   if(input.kind==='survey')input.plan.forEach(function(trial){
    var raw=props.getProperty(receiptKey_('Responses',input.participant_id+':'+trial.set_id)),prior=raw&&JSON.parse(raw);
    if(!prior||!prior.done||prior.h!==input.content_sha256)fail_('Save every event answer before the survey.','MISSING_ANSWER',false);
+   answerRows.push(prior.r);
   });
   var propertyKey=receiptKey_(record.tab,record.key),receipt=reserve_(props,propertyKey,record,input,fingerprint);
   if(receipt.done)return output_({ok:true,submission_id:input.submission_id,duplicate:true});
@@ -85,7 +92,15 @@ function doPost(e){
   // Overlapping retries write identical values to the same row, never append.
   record.values[2]=receipt.t;
   var values=record.values.concat([input.consent_version,input.consented_at,fingerprint]);
-  var tab=SpreadsheetApp.openById(props.getProperty('SHEET_ID')).getSheetByName(record.tab);
+  if(input.kind==='answer')values=values.concat(timingValues_(viewingFromEvents(input.events,input.plan[input.position-1].slide_ids)));
+  var book=SpreadsheetApp.openById(props.getProperty('SHEET_ID'));
+  if(input.kind==='survey'){
+   var first=Math.min.apply(null,answerRows),last=Math.max.apply(null,answerRows);
+   var timedRows=book.getSheetByName('Responses').getRange(first,27,last-first+1,5).getValues();
+   var quality=book.getSheetByName('Responses').getRange(first,34,last-first+1,1).getValues();
+   values=values.concat(aggregateViewingRows_(answerRows.map(function(r){return timedRows[r-first].concat([quality[r-first][0]]);})));
+  }
+  var tab=book.getSheetByName(record.tab);
   tab.getRange(receipt.r,1,1,values.length).setValues([values.map(cell_)]);
   SpreadsheetApp.flush();
   receipt.done=true;props.setProperty(propertyKey,JSON.stringify(receipt));
@@ -144,6 +159,7 @@ function validate_(x){
   if(!Array.isArray(x.seen_slide_ids)||x.seen_slide_ids.some(function(s){return t.slide_ids.indexOf(s)<0;}))throw new Error('Invalid exposure.');
   if(!Array.isArray(x.events)||x.events.length>500||JSON.stringify(x.events).length>42000)throw new Error('Too many events.');
   x.events.forEach(function(v){if(!v||typeof v.type!=='string'||v.type.length>60)throw new Error('Invalid event.');});
+  viewingFromEvents(x.events,t.slide_ids);
   var key=x.participant_id+':'+x.set_id;common[0]=key;
   return {tab:'Responses',columns:ANSWER_COLUMNS,key:key,values:common.concat([x.set_id,x.condition,x.condition==='full'?x.order:'',x.position,JSON.stringify(t.slide_ids),JSON.stringify(x.seen_slide_ids),x.answer.probability,x.answer.familiarity,x.answer.time_to_first_touch_ms,x.answer.time_to_submit_ms,x.answer.slider_changes,x.answer.slider_path,x.answer.slider_reversals,JSON.stringify(x.events),JSON.stringify(x.plan)])};
  }
@@ -162,3 +178,106 @@ function text_(v,max,empty){if(typeof v!=='string'||v.length>max||(!empty&&!v))t
 function cell_(v){return typeof v==='string'&&/^[\s]*[=+@-]/.test(v)?"'"+v:v;}
 function digest_(v){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,v,Utilities.Charset.UTF_8).map(function(b){return ('0'+(b&255).toString(16)).slice(-2);}).join('');}
 function output_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
+
+// Run once as the owner BEFORE publishing v4. Existing v3 writers still write
+// their original first 25 columns; no response values or receipt keys are moved.
+function prepareViewingMetrics(){
+ var props=PropertiesService.getScriptProperties(),book=SpreadsheetApp.openById(props.getProperty('SHEET_ID'));
+ [[book.getSheetByName('Responses'),ANSWER_COLUMNS,25,TIMING_COLUMNS],[book.getSheetByName('Survey'),SURVEY_COLUMNS,22,SURVEY_TIMING_COLUMNS]].forEach(function(item){
+  var tab=item[0],headers=item[1],base=item[2],added=item[3];
+  if(JSON.stringify(tab.getRange(1,1,1,base).getValues()[0])!==JSON.stringify(headers.slice(0,base)))throw new Error('Unexpected '+tab.getName()+' headers. Existing data preserved.');
+  if(tab.getMaxColumns()<headers.length)tab.insertColumnsAfter(tab.getMaxColumns(),headers.length-tab.getMaxColumns());
+  var existing=tab.getRange(1,base+1,1,added.length).getValues()[0];
+  if(existing.some(function(v,i){return v&&v!==added[i];}))throw new Error('Target columns contain other data. Existing data preserved.');
+  if(existing.every(function(v){return !v;})&&tab.getLastRow()>1){
+   var occupied=tab.getRange(2,base+1,tab.getLastRow()-1,added.length).getValues().some(function(row){return row.some(function(v){return v!==''&&v!==null;});});
+   if(occupied)throw new Error('Target columns already contain data. Existing data preserved.');
+  }
+  tab.getRange(1,base+1,1,added.length).setValues([added]).setFontWeight('bold');
+ });
+ SpreadsheetApp.flush();console.log('Viewing-time columns are ready. Original answer and survey columns preserved.');
+}
+function timingValues_(summary){
+ return [summary.version,summary.method,summary.total_ms===null?'':summary.total_ms,summary.news_ms===null?'':summary.news_ms,summary.market_ms===null?'':summary.market_ms,summary.intro_ms===null?'':summary.intro_ms,JSON.stringify(summary.slides),summary.visits,summary.status];
+}
+function aggregateViewingRows_(rows){
+ var totals=[0,0,0,0],methods=[],count=0,partial=false;
+ rows.forEach(function(row){
+  if(!row||!row[0]||row[0]==='unavailable'||row.slice(1,5).some(function(v){return !Number.isInteger(v)||v<0;}))return;
+  count++;if(row[5]==='partial')partial=true;if(methods.indexOf(row[0])<0)methods.push(row[0]);for(var j=0;j<4;j++)totals[j]+=row[j+1];
+ });
+ var method=methods.length===1?methods[0]:methods.length?'mixed':'unavailable';
+ var status=!count?'unavailable':count!==rows.length||partial?'partial':method==='legacy-elapsed-v1'?'legacy':'complete';
+ return ['viewing-v1',method].concat(count?totals:['','','','']).concat([count,status]);
+}
+// Backfill only empty metric cells. This never overwrites an answer, fingerprint,
+// existing metric summary or a row that was blank while a concurrent save ran.
+function backfillViewingMetrics(){
+ var props=PropertiesService.getScriptProperties(),tab=SpreadsheetApp.openById(props.getProperty('SHEET_ID')).getSheetByName('Responses');
+ var last=tab.getLastRow(),filled=0,unavailable=0,groups={};
+ if(last<2){console.log('No saved answers to summarize.');return;}
+ var rows=tab.getRange(2,1,last-1,ANSWER_COLUMNS.length).getValues();
+ rows.forEach(function(row,i){
+  if(!row[0])return;
+  if(row[25]){addToGroup(row);return;}
+  var summary;
+  try{summary=viewingFromEvents(JSON.parse(row[20]||'[]'),JSON.parse(row[11]||'[]'));}
+  catch(error){summary=summarizeViewing([],[]);}
+  tab.getRange(i+2,26,1,TIMING_COLUMNS.length).setValues([timingValues_(summary)]);
+  filled++;if(summary.status==='unavailable')unavailable++;
+  addToGroup(row.slice(0,25).concat(timingValues_(summary)));
+ });
+ function addToGroup(row){var key=row[3]+'|'+row[5];if(!groups[key])groups[key]=[];groups[key].push(row.slice(26,31).concat([row[33]]));}
+ var survey=SpreadsheetApp.openById(props.getProperty('SHEET_ID')).getSheetByName('Survey'),surveyCount=0;
+ if(survey.getLastRow()>1)survey.getRange(2,1,survey.getLastRow()-1,SURVEY_COLUMNS.length).getValues().forEach(function(row,i){
+  if(row[0]&&!row[22]){survey.getRange(i+2,23,1,SURVEY_TIMING_COLUMNS.length).setValues([aggregateViewingRows_(groups[row[3]+'|'+row[5]]||[])]);surveyCount++;}
+ });
+ SpreadsheetApp.flush();console.log('Summarized '+surveyCount+' survey totals.');
+ console.log('Summarized '+filled+' saved answers; '+unavailable+' had no usable timing data. Existing responses unchanged.');
+}
+
+// BEGIN SHARED VIEWING SUMMARY
+// Shared with the collector (generated block in apps-script/Code.gs).
+function summarizeViewing(events,slides){
+ const rows=slides.map(s=>({slide_id:s.slide_id,slide_kind:s.kind||'unknown',time_ms:null,foreground_ms:0,legacy_ms:0,visits:0}));
+ const byId=new Map(rows.map(r=>[r.slide_id,r])),segments=new Map(),visits=new Map();
+ let foreground=false,legacy=false,partial=events.some(e=>e.type==='viewing_history_truncated');
+ for(const e of events){
+  if(e.type!=='slide_time'||e.timing_version!=='foreground-v1'||!byId.has(e.slide_id)||!Number.isInteger(e.dwell_ms)||e.dwell_ms<0)continue;
+  const old=segments.get(e.segment_id);
+  if(!old||e.dwell_ms>old.dwell_ms||(e.dwell_ms===old.dwell_ms&&e.closed))segments.set(e.segment_id,e);
+ }
+ for(const e of segments.values()){
+  const row=byId.get(e.slide_id);row.foreground_ms+=e.dwell_ms;row.time_ms=(row.time_ms||0)+e.dwell_ms;row.slide_kind=e.slide_kind||row.slide_kind;
+  if(!visits.has(e.slide_id))visits.set(e.slide_id,new Set());visits.get(e.slide_id).add(e.visit_id||e.segment_id);
+  foreground=true;if(!e.closed)partial=true;
+ }
+ for(const e of events){
+  if(e.type!=='slide_leave'||e.timing_version==='foreground-v1'||!byId.has(e.slide_id)||!Number.isInteger(e.dwell_ms)||e.dwell_ms<0)continue;
+  const row=byId.get(e.slide_id);row.legacy_ms+=e.dwell_ms;row.time_ms=(row.time_ms||0)+e.dwell_ms;row.slide_kind=e.slide_kind||row.slide_kind;row.visits++;legacy=true;
+ }
+ for(const row of rows)row.visits+=(visits.has(row.slide_id)?visits.get(row.slide_id).size:0);
+ const measured=foreground||legacy;
+ return {version:'viewing-v1',method:foreground?(legacy?'mixed':'foreground-v1'):(legacy?'legacy-elapsed-v1':'unavailable'),status:!measured?'unavailable':!foreground?'legacy':partial||rows.some(r=>r.time_ms===null)||!events.some(e=>e.type==='carousel_finished')?'partial':'complete',total_ms:measured?rows.reduce((n,r)=>n+(r.time_ms||0),0):null,news_ms:measured?rows.filter(r=>r.slide_kind==='post').reduce((n,r)=>n+(r.time_ms||0),0):null,market_ms:measured?rows.filter(r=>r.slide_kind==='market').reduce((n,r)=>n+(r.time_ms||0),0):null,intro_ms:measured?rows.filter(r=>r.slide_kind==='intro').reduce((n,r)=>n+(r.time_ms||0),0):null,visits:rows.reduce((n,r)=>n+r.visits,0),slides:rows};
+}
+function validateViewingSummary(summary,ids){
+ const bad=()=>{throw Error('Invalid viewing-time summary.');};
+ if(!summary||summary.version!=='viewing-v1'||!['foreground-v1','legacy-elapsed-v1','mixed','unavailable'].includes(summary.method)||!['complete','partial','legacy','unavailable'].includes(summary.status)||!Array.isArray(summary.slides)||summary.slides.length!==ids.length)bad();
+ let total=0,news=0,market=0,intro=0,visits=0,measured=false;
+ summary.slides.forEach((r,i)=>{
+  if(r.slide_id!==ids[i]||!['intro','post','market','unknown'].includes(r.slide_kind))bad();
+  for(const key of ['foreground_ms','legacy_ms','visits'])if(!Number.isInteger(r[key])||r[key]<0||r[key]>86400000)bad();
+  if(r.time_ms!==null){if(!Number.isInteger(r.time_ms)||r.time_ms<0||r.time_ms>86400000||r.time_ms!==r.foreground_ms+r.legacy_ms)bad();measured=true;}
+  else if(r.foreground_ms||r.legacy_ms||r.visits)bad();
+  total+=r.time_ms||0;visits+=r.visits;
+  if(r.slide_kind==='post')news+=r.time_ms||0;if(r.slide_kind==='market')market+=r.time_ms||0;if(r.slide_kind==='intro')intro+=r.time_ms||0;
+ });
+ if(total>86400000||summary.total_ms!==(measured?total:null)||summary.news_ms!==(measured?news:null)||summary.market_ms!==(measured?market:null)||summary.intro_ms!==(measured?intro:null)||summary.visits!==visits)bad();
+ return summary;
+}
+function viewingFromEvents(events,ids){
+ const summaries=events.filter(e=>e.type==='viewing_summary');
+ const summary=summaries.length?summaries[summaries.length-1].summary:null;
+ return summary?validateViewingSummary(summary,ids):summarizeViewing(events,ids.map(id=>({slide_id:id,kind:id.endsWith('-intro')?'intro':'unknown'})));
+}
+// END SHARED VIEWING SUMMARY

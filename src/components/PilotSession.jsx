@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import Carousel from './Carousel.jsx';
 import {AnswerScreen} from './Screens.jsx';
 import {buildSlides} from '../data.js';
+import {viewingSubmission} from '../slide-timer.js';
 import {createLogger} from '../events.js';
 import {contentHash,envelope,newSession,persist,savedSession,send} from '../pilot.js';
 
@@ -25,7 +26,7 @@ export default function PilotSession({data,config}){
  const logger=useMemo(()=>{
   const key='behc-pilot-events:'+session?.participant_id;let previous=[];
   try{previous=JSON.parse(localStorage.getItem(key)||'[]');}catch{}
-  return createLogger({initialEvents:previous,onEvent:events=>{try{localStorage.setItem(key,JSON.stringify(events.slice(-2000)));}catch{}}});
+  return createLogger({initialEvents:previous,onEvent:events=>{try{const tail=events.slice(-2000);const dropped=new Set(events.slice(0,-2000).map(e=>e.set_id));for(const id of dropped)if(id&&tail.some(e=>e.set_id===id))tail.push({type:'viewing_history_truncated',set_id:id});localStorage.setItem(key,JSON.stringify(tail));}catch{}}});
  },[session?.participant_id]),busyRef=useRef(false);
  useEffect(()=>{contentHash(data).then(setHash).catch(()=>setError('Unable to verify study content.'));},[data]);
  const trial=session?.plan[session.index];
@@ -55,8 +56,9 @@ export default function PilotSession({data,config}){
   finally{busyRef.current=false;setBusy(false);}
  }
  async function saveAnswer(answer){
-  const events=logger.events().filter(e=>e.set_id===trial.set_id).slice(-500);
-  const seen=[...new Set(events.filter(e=>e.type==='slide_enter').map(e=>e.slide_id))];
+  const allEvents=logger.events().filter(e=>e.set_id===trial.set_id);
+  const seen=[...new Set(allEvents.filter(e=>e.type==='slide_enter').map(e=>e.slide_id))];
+  const events=viewingSubmission(allEvents,slides);
   const patch={kind:'answer',set_id:trial.set_id,position:session.index+1,condition:trial.condition,order:trial.order,answer,seen_slide_ids:seen,events};
   await save(patch);
  }

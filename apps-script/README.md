@@ -144,3 +144,51 @@ publishing continues to require sources. Filter test content versions out of the
 main analysis. A link with `?test_run=<new-run-id>` starts a separate local test
 session without erasing any earlier session or answers. Reopening that same run
 retains its progress. The collector supports up to 24 events per assignment.
+
+## Slide viewing times
+
+The original first 25 response columns remain in place. New answer rows append:
+
+| Column | Value |
+| --- | --- |
+| `viewing_timing_version` | Summary schema, currently `viewing-v1` |
+| `viewing_timing_method` | `foreground-v1`, `legacy-elapsed-v1`, `mixed` or `unavailable` |
+| `total_slide_view_ms` | Total measured time across assigned slides, including introduction |
+| `news_slide_view_ms` | Time on news/post slides |
+| `market_slide_view_ms` | Time on prediction-market slides |
+| `intro_slide_view_ms` | Time on the introduction |
+| `per_slide_view_json` | One entry per assigned slide: ID, kind, durations and visit count |
+| `slide_view_visits` | Total visits; returning to a slide adds a visit |
+| `viewing_timing_status` | `complete`, `partial`, `legacy` or `unavailable` |
+
+Durations are integer milliseconds; divide by 1,000 for seconds. New timers measure
+selected-slide time while the tab is visible and its window focused. Both swiping
+and arrow navigation count. Time with an enlarged market image remains allocated
+to its slide. Hidden/unfocused time and the later answer screen are excluded.
+Pausing and returning to the same slide does not create a new visit.
+
+Five-second checkpoints replace the active segment in local progress. Refresh and
+ordinary navigation flush the current segment. An abrupt browser/OS termination
+can lose the last checkpoint interval; an unclosed checkpoint is labeled partial.
+A compact summary retains totals if detailed raw events exceed the upload budget.
+This measures exposure time, not verified attention or reading.
+
+Rollout: run `prepareViewingMetrics()` as owner before updating the existing web
+app deployment. Then run `backfillViewingMetrics()` to summarize existing rows.
+Backfill fills only missing timing summaries and preserves original answers,
+submission IDs and payload fingerprints. Earlier logs cannot reveal hidden-tab
+time retroactively: their totals are explicitly labeled `legacy-elapsed-v1`.
+Records without usable logs have blank totals, rather than invented zero times.
+Do not compare legacy elapsed time with new foreground time without accounting for
+`viewing_timing_method` and `viewing_timing_status`.
+
+The browser and collector share the same summary implementation. After changing
+`src/viewing-summary.js`, run `node scripts/sync-viewing-summary.mjs`; a parity test
+checks the generated Apps Script block before deployment.
+
+Survey rows also append whole-session totals for the same participant and content
+version: `total_slide_view_ms`, news/market/introduction totals, timing method,
+`timed_event_count` and timing status. These totals sum the already-saved event
+answers; the survey itself is excluded. This gives both per-event and overall
+viewing time without requiring the analyst to parse the raw interaction log.
+The first 22 survey columns and all existing survey answers remain in place.
