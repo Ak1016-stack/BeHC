@@ -23,6 +23,33 @@ collector is authorized and deployed, and its endpoint is configured in
 its private fragment; the invitation key is not in this repository.
 See [the pilot setup and limits](apps-script/README.md).
 
+## Independent architecture review
+
+The repository contains the frontend, collector source, content release tooling,
+tests and deployment workflows. Audit the deployed Apps Script project's settings,
+Script Properties and active deployment separately, alongside the shared content
+Sheet and private response Sheet. Those Google resources require their own access;
+GitHub collaborator access does not grant it.
+
+| Component | Entry points |
+| --- | --- |
+| Assignments and exact slide exposure | [`src/data.js`](src/data.js), [`src/releases.js`](src/releases.js) |
+| Consent, saved progress, answer retries and survey | [`src/pilot.js`](src/pilot.js), [`PilotSession.jsx`](src/components/PilotSession.jsx) |
+| Slide timing and summary calculations | [`src/slide-timer.js`](src/slide-timer.js), [`src/viewing-summary.js`](src/viewing-summary.js), [`Carousel.jsx`](src/components/Carousel.jsx) |
+| Validation, row reservations, deduplication and Sheets writes | [`apps-script/Code.gs`](apps-script/Code.gs), [collector documentation](apps-script/README.md) |
+| Sheet selection, frozen releases and publication | [`scripts/content-lib.mjs`](scripts/content-lib.mjs), [`scripts/export.mjs`](scripts/export.mjs), [workflows](.github/workflows) |
+| Regression checks | [`tests/`](tests/), `npm test`, `npm run validate:releases`, `npm run build` |
+
+Propose frontend, collector and cosmetic changes through feature branches and PRs
+to this fork. Merging frontend changes deploys GitHub Pages. Merging collector
+source does **not** update the Google deployment: after review, publish a new
+Apps Script version through the existing deployment to retain its endpoint.
+Test collector changes against a separate project and response Sheet. Script
+Properties are shared runtime state, and editing response rows acts on live data;
+neither is protected by a GitHub PR. Use filter views or an analysis copy rather
+than sorting, inserting or deleting collector rows. Keep invitation keys, property
+values and participant records out of commits and public audit reports.
+
 ## How it fits together
 
 This fork hosts the collecting pilot. Armaan’s repository remains the independent
