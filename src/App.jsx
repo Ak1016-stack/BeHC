@@ -83,10 +83,9 @@ function Gallery({ data }) {
                 </p>
               </div>
               <div className="links">
-                <a href={link({ preview: set.set_id, condition: 'full', order: 'news_first' })}>Full · news first</a>
-                <a href={link({ preview: set.set_id, condition: 'full', order: 'market_first' })}>Full · market first</a>
+                <a href={link({ preview: set.set_id, condition: 'full', order: 'news_first' })}>News + Kalshi · news first</a>
+                <a href={link({ preview: set.set_id, condition: 'full', order: 'market_first' })}>News + Kalshi · Kalshi first</a>
                 <a href={link({ preview: set.set_id, condition: 'news_only' })}>News only</a>
-                <a href={link({ preview: set.set_id, condition: 'market_only' })}>Market only</a>
               </div>
             </li>
           );

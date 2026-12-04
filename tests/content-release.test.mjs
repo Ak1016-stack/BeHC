@@ -12,10 +12,19 @@ const options={approved:true,production:true};
 test('CSV preserves quoted commas, quotes, blank cells and multiline excerpts',()=>{
  assert.deepEqual(parseCSV('a,b,c\r\n"first, second","a""b\nline",\r\n'),[{a:'first, second',b:'a"b\nline',c:''}]);
 });
-test('explicit fork approval selects events independently of the shared active flag',async()=>{
- const rows=[{...set(),active:'FALSE'},set('DRAFT',''),{set_id:'UNFINISHED'}];
- const {data}=await compileContent(rows,[...slides(),{set_id:'DRAFT',slide_id:'incomplete'}],options);
+test('fork export requires approval and respects inactive events without validating their drafts',async()=>{
+ const rows=[{...set(),active:'TRUE'},{...set('DISABLED'),active:'FALSE'},{...set('DRAFT',''),active:'TRUE'},{set_id:'UNFINISHED'}];
+ const {data}=await compileContent(rows,[...slides(),{set_id:'DISABLED',slide_id:'incomplete'},{set_id:'DRAFT',slide_id:'incomplete'}],options);
  assert.deepEqual(data.sets.map(s=>s.set_id),['ONE']);assert.equal(JSON.stringify(data).includes('pilot_approved'),false);
+});
+test('turning active off selects six approved events while preserving the source rows',async()=>{
+ const rows=Array.from({length:13},(_,i)=>({...set('E'+i),active:i<6?'TRUE':'FALSE'}));
+ const original=structuredClone(rows),allSlides=rows.flatMap(r=>slides(r.set_id));
+ const {data}=await compileContent(rows,allSlides,options);
+ assert.deepEqual(data.sets.map(s=>s.set_id),rows.slice(0,6).map(r=>r.set_id));
+ assert.deepEqual(rows,original);
+ const legacy=await compileContent([set()],slides(),options);
+ assert.equal(legacy.data.sets.length,1); // Older source files without active retain their meaning.
 });
 test('missing approvals and too many approved events fail before publication',async()=>{
  await assert.rejects(compileContent([{...set(),pilot_approved:undefined}],slides(),options),/Approve 1–24/);
