@@ -1,6 +1,6 @@
 {
-  "version": "behc-team-test-7056295d7e1b",
-  "generated_at": "2026-12-04T13:45:26.977Z",
+  "version": "behc-team-test-56b91c908857",
+  "generated_at": "2026-12-04T14:52:46.162Z",
   "production": true,
   "team_test": true,
   "sets": [
@@ -860,11 +860,11 @@
           "author_name": "",
           "handle": "",
           "outlet": "Kalshi",
-          "body_text": "The Odyssey wins Best Picture at the 99th Academy Awards: 46%. Last traded YES price; captured 2026-12-03T08:40:44.979Z. Recreated data card, not a platform screenshot.",
-          "image_url": "images/releases/1552e528173e8594409982b7e3a4b5da25a59efe713086b4eae59f43cef25c2b.svg",
-          "source_url": "https://api.elections.kalshi.com/trade-api/v2/events/KXOSCARPIC-27?with_nested_markets=true",
-          "shown_probability": 46,
-          "as_of": "Captured 2026-12-03T08:40:44.979Z",
+          "body_text": "The Odyssey wins Best Picture at the 99th Academy Awards: 47%. Authentic Kalshi browser screenshot with price history (ALL). Captured 2026-12-04T14:51:28.900Z.",
+          "image_url": "images/releases/e0c48c657eb89827a7685acea7966a0df2638ee14a6f62872d4d2607df03b9c3.jpg",
+          "source_url": "https://kalshi.com/markets/kxoscarpic/oscar-for-best-picture/kxoscarpic-27",
+          "shown_probability": 47,
+          "as_of": "2026-12-04",
           "is_synthetic": false
         }
       ]
@@ -1090,11 +1090,11 @@
           "author_name": "",
           "handle": "",
           "outlet": "Kalshi",
-          "body_text": "the Fed raises its target range by exactly 25 basis points on 9 December 2026: 94%. Last traded YES price; captured 2026-12-03T08:40:44.686Z. Recreated data card, not a platform screenshot.",
-          "image_url": "images/releases/265ab66048caf7f7fd6a6045f746ed1fd2d79037fa4c0860c32e0edd7f6d2150.svg",
-          "source_url": "https://api.elections.kalshi.com/trade-api/v2/events/KXFEDDECISION-26DEC?with_nested_markets=true",
-          "shown_probability": 94,
-          "as_of": "Captured 2026-12-03T08:40:44.686Z",
+          "body_text": "Fed increases its target by exactly 25 basis points at the December 9, 2026 decision: 96%. Authentic Kalshi browser screenshot with price history (ALL). Captured 2026-12-04T14:51:53.575Z.",
+          "image_url": "images/releases/5cb8cc40d6bd4251cc58b56071d52728290a2ed8f71ec769684652308ca04288.jpg",
+          "source_url": "https://kalshi.com/markets/kxfeddecision/fed-meeting/kxfeddecision-26dec",
+          "shown_probability": 96,
+          "as_of": "2026-12-04",
           "is_synthetic": false
         }
       ]
@@ -1205,11 +1205,11 @@
           "author_name": "",
           "handle": "",
           "outlet": "Kalshi",
-          "body_text": "Gavin Newsom wins and accepts the 2028 Democratic presidential nomination: 11%. Last traded YES price; captured 2026-12-03T08:40:45.071Z. Recreated data card, not a platform screenshot.",
-          "image_url": "images/releases/78f0277d8d641397b54e8c55cd989ab06397f8e545c61494e82a4f480410a692.svg",
-          "source_url": "https://api.elections.kalshi.com/trade-api/v2/events/KXPRESNOMD-28?with_nested_markets=true",
-          "shown_probability": 11,
-          "as_of": "Captured 2026-12-03T08:40:45.071Z",
+          "body_text": "Gavin Newsom wins and accepts the 2028 Democratic presidential nomination: 12%. Authentic Kalshi browser screenshot with price history (ALL). Captured 2026-12-04T14:51:14.237Z.",
+          "image_url": "images/releases/c928ae480c8c656f984e6b2c61cfdc0430cf08b082b39d1ff3eb981a985d3f32.jpg",
+          "source_url": "https://kalshi.com/markets/kxpresnomd/democratic-primary-winner/kxpresnomd-28",
+          "shown_probability": 12,
+          "as_of": "2026-12-04",
           "is_synthetic": false
         }
       ]
